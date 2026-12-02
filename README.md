@@ -4,7 +4,7 @@ A free addon for WoW Forever that brings NPC, item and quest search, vendor disc
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
 
-**Status:** Public beta · **Version:** 0.15.0 · **Interface:** 16001
+**Status:** Public beta · **Version:** 0.16.0 · **Interface:** 16001
 
 ## Features
 
@@ -16,6 +16,9 @@ A free addon for WoW Forever that brings NPC, item and quest search, vendor disc
 - Browse collected appearances, preview looks, and save custom wardrobe profiles.
 - Load a saved set into the transmog vendor preview with a click; confirm the cost and application in the native vendor screen.
 - Copy Wowhead links for further research.
+- Use **More > NPC detective** to compare dated location evidence, record nearby checks and choose another location to investigate.
+- Use **More > Entrance guidance** to record, edit, reorder and share entrance-to-NPC checkpoints. The arrow advances only when you click Next.
+- Use **More > Discrepancy review report** to compare observations with database locations and vendor listings, then review and copy a report manually.
 - Use **Tools** for removable search filters, personal notes, requirements, alternative item sources and shared plans.
 - Add NPC errands through **More** on a result, then combine them with shopping into nearby-first stops. Distances are direct bearings, not walking times.
 - Use **Back** to restore your previous query, filters and expanded groups when following related records.

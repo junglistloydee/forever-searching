@@ -45,6 +45,7 @@ function NS.StopNavigation()
     if InCombatLockdown() then return end
     NS.navigation=nil
     NS.shoppingRoute=nil
+    NS.entranceGuidance=nil
     if NS.navigationFrame then NS.navigationFrame:Hide() end
     -- Dismissing our arrow deliberately leaves the shared map pin alone.
 end
@@ -84,16 +85,20 @@ function NS.UpdateNavigation()
     local route=NS.shoppingRoute
     local stop=target.shoppingStop
     local shopping=route~=nil and stop~=nil
-    frame.heading:SetText(shopping and string.format("SHOPPING · %d / %d",route.index,#route.plan.stops) or "FOREVER SEARCHING")
-    if frame.routeLayout~=shopping then frame:SetHeight(shopping and 142 or 108); frame.routeLayout=shopping end
-    frame.nextStop:SetShown(shopping); frame.skipStop:SetShown(shopping)
+    local guidance=NS.entranceGuidance
+    local activeRoute=shopping or guidance~=nil
+    frame.heading:SetText(guidance and string.format("APPROACH · %d / %d",guidance.index,#guidance.points) or shopping and string.format("SHOPPING · %d / %d",route.index,#route.plan.stops) or "FOREVER SEARCHING")
+    if frame.routeLayout~=activeRoute then frame:SetHeight(activeRoute and 142 or 108); frame.routeLayout=activeRoute end
+    frame.nextStop.label:SetText(guidance and "Next checkpoint" or "Got items / next")
+    frame.skipStop.label:SetText(guidance and "Stop" or "Skip")
+    frame.nextStop:SetShown(activeRoute); frame.skipStop:SetShown(activeRoute)
     local arrived=distance and distance<=10
     frame.arrow:SetShown(angle~=nil and not arrived)
     frame.arrivalIcon:SetShown(arrived==true)
     if angle and not arrived then frame.arrow:SetRotation(angle) end
     frame.distance:SetText(arrived and ("Nearby · "..NS.DistanceText(distance)) or (distance and NS.DistanceText(distance) or "Direction unavailable"))
     frame.distance:SetTextColor(arrived and 0.3 or 1,arrived and 1 or 0.82,arrived and 0.3 or 0)
-    frame.hint:SetText(shopping and string.format("%d item%s at this stop",#stop.items,#stop.items==1 and "" or "s") or
+    frame.hint:SetText(guidance and "Player-authored; Next is manual" or shopping and string.format("%d item%s at this stop",#stop.items,#stop.items==1 and "" or "s") or
         (arrived and "Look around here" or (angle and "Direct bearing" or NS.MapName(target.mapID))))
     frame:Show()
 end
@@ -144,15 +149,15 @@ function NS.BuildNavigation()
         NS.UpdateNavigation()
     end)
     frame.nextStop=Button("Got items / next",132); frame.nextStop:SetPoint("BOTTOMLEFT",10,8)
-    frame.nextStop:SetScript("OnClick",function() NS.NextShoppingStop(true) end)
+    frame.nextStop:SetScript("OnClick",function() if NS.entranceGuidance then NS.AdvanceEntranceCheckpoint() else NS.NextShoppingStop(true) end end)
     frame.skipStop=Button("Skip",62); frame.skipStop:SetPoint("BOTTOMRIGHT",-10,8)
-    frame.skipStop:SetScript("OnClick",function() NS.NextShoppingStop(false) end)
+    frame.skipStop:SetScript("OnClick",function() if NS.entranceGuidance then NS.StopEntranceGuidance() else NS.NextShoppingStop(false) end end)
     frame.nextStop:Hide(); frame.skipStop:Hide()
     frame:SetScript("OnEnter",function(self)
         if InCombatLockdown() or not NS.navigation then return end
         local target=NS.navigation
         GameTooltip:SetOwner(self,"ANCHOR_LEFT")
-        GameTooltip:AddLine(target.name,1,0.82,0)
+        GameTooltip:AddLine(target.name,1,0.82,0,true)
         GameTooltip:AddLine(string.format("%s · %.1f, %.1f",NS.MapName(target.mapID),target.x*100,target.y*100),1,1,1)
         GameTooltip:AddLine("Direct bearing to a recorded spot; terrain and stock may differ.",0.7,0.7,0.7,true)
         if target.shoppingStop then

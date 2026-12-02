@@ -119,6 +119,7 @@ function NS.Pin(record, evidence, route)
     end)
     if success then
         if NS.shoppingRoute~=route then NS.shoppingRoute=nil end
+        if NS.entranceGuidance~=route then NS.entranceGuidance=nil end
         NS.StartNavigation(location,record)
     end
     NS.SetStatus(success and string.format("%s: %s (%.1f, %.1f).", label,

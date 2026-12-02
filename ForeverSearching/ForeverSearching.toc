@@ -3,7 +3,7 @@
 ## Notes: Search NPCs, items and quests; browse vendors, navigate, and save transmog profiles with previews.
 ## Author: junglistloydee
 ## X-Website: https://github.com/junglistloydee/forever-searching
-## Version: 0.15.0
+## Version: 0.16.0
 ## X-License: MIT
 ## X-Credits: QuestieDB - Questie team and contributors (separate data dependency)
 ## SavedVariables: ForeverSearchingDB
@@ -28,8 +28,10 @@ Links.lua
 Navigation.lua
 ShoppingRoute.lua
 Planner.lua
+Investigation.lua
 Core.lua
 ToolsUI.lua
 TransmogUI.lua
 PlannerUI.lua
+InvestigationUI.lua
 UI.lua

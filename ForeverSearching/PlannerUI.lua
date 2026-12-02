@@ -5,6 +5,7 @@ function NS.BuildPlannerUI(ui,Text,Button,Panel)
     panel:SetSize(732,550); panel:SetPoint("TOP",ui,"TOP",0,-90)
     panel:SetFrameLevel(ui:GetFrameLevel()+90); panel:EnableMouse(true); Panel(panel)
     local title=Text(panel,"","GameFontNormalLarge",18,-18,600)
+    title:SetMaxLines(1)
     local hint=Text(panel,"","GameFontHighlightSmall",18,-50,690); hint:SetHeight(32)
     local status=Text(panel,"","GameFontHighlightSmall",18,-474,690); status:SetHeight(60)
     local close=Button(panel,"Back",76,26); close:SetPoint("TOPRIGHT",-14,-12)
@@ -184,6 +185,11 @@ function NS.BuildPlannerUI(ui,Text,Button,Panel)
             {name="Personal field journal",detail="Notes and observation dates",run=function() NS.ShowJournal(record) end},
             {name="Add NPC to errands",detail="Travel stays manual; choose a specific NPC source",run=function() local _,message=NS.AddErrand(record); status:SetText(message) end}}
         if record.itemID then list[#list+1]={name="Compare item sources",run=function() NS.ShowAlternatives(record.itemID) end} end
+        if NS.InvestigationNPC(record) then
+            table.insert(list,1,{name="NPC detective",detail="Compare evidence and record where you checked",run=function() NS.ShowDetective(record) end})
+            table.insert(list,2,{name="Entrance guidance",detail="Record or follow entrance-to-NPC checkpoints",run=function() NS.ShowEntrance(record) end})
+            table.insert(list,3,{name="Discrepancy review report",detail="Compare observations with database claims; copy manually",run=function() NS.ShowDiscrepancy(record) end})
+        end
         for _,pair in ipairs({{"item",record.itemID},{"quest",record.questID},{"npc",record.npcID or not record.contextType and record.id}}) do
             local kind,id=pair[1],pair[2]
             if id then list[#list+1]={name="Open related "..kind.." #"..id,run=function() panel:Hide(); NS.OpenSavedSearch(kind,id) end} end
@@ -209,5 +215,6 @@ function NS.BuildPlannerUI(ui,Text,Button,Panel)
             end}}, {})
     end
     ui.plannerBox,ui.plannerRows,ui.plannerActions,ui.plannerStatus=box,rows,buttons,status
+    NS.BuildInvestigationTools(ui,Show,Async,status,box)
     panel:Hide()
 end

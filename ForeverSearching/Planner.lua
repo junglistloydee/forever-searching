@@ -6,7 +6,7 @@ local function Clean(text,limit)
     return text
 end
 function NS.InitPlanner()
-    for _,key in ipairs({"journal","errands"}) do if type(NS.db[key])~="table" then NS.db[key]={} end end
+    for _,key in ipairs({"journal","errands","investigationVisits","entrancePaths"}) do if type(NS.db[key])~="table" then NS.db[key]={} end end
 end
 
 local filterFields={"factionOnly","sameZone","knownOnly","sourceFilter"}

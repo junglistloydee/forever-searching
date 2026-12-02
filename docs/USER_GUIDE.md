@@ -1,8 +1,19 @@
 # Forever Searching
 
-A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.15.0**.
+A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.16.0**.
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
+
+## Detective mode, entrance guidance and discrepancy reviews in 0.16.0
+
+Select a specific NPC or an item/quest source with an NPC, then use **More**:
+
+- **NPC detective** compares database spawn locations and dated personal observations with your manual checks. **I checked here** records your current map position, not proof that the NPC is absent. Checks cover a neighbourhood (1% coordinate tolerance), not a specific floor. Newer positive observations supersede older checks. Suggestions prioritise positive personal evidence, then unchecked database locations, and exclude locations that cannot be mapped. **Clear my checks** removes only that NPC's manual visit history. Limits: 20 visits per NPC, 200 NPC notebooks.
+- **Entrance guidance** records up to 12 checkpoints per NPC, for example cave entrance, junction and upstairs vendor. Stand at a landmark, choose **Add checkpoint here**, and write a plain-text instruction of up to 160 characters. Select an entry to edit its instruction; **More / Share** supports reordering, removal, sharing, import and stopping. Guidance uses the existing arrow and native waypoint only after an explicit Start. **Next checkpoint** advances manually and **Stop** dismisses guidance. It does not move or interact with your character, infer floors, or verify that the NPC is present. Starting another waypoint cancels the approach; changes to saved checkpoints do not alter a journey already started.
+- Approach sharing uses bounded **FSG1** data (NPC ID, coordinates and instructions only). Import is tied to the selected NPC, requires preview and explicit save, and never overwrites a non-empty approach. Imported guidance is labelled unverified. Remove old checkpoints before importing a replacement. Limits: 200 NPC approaches, 6,000 input characters.
+- **Discrepancy review report** compares dated location evidence against recorded spawn areas and observed vendor inventory against available database vendor relationships. Missing database information remains distinct from a mismatch. A missing item in one snapshot is not proof of removal. Reports are bounded and show when content is omitted. Review/edit the report, then copy it manually; nothing is submitted automatically. Reports contain IDs, timestamps and coordinates, but exclude character names and private journal notes.
+
+All new persistent data is stored inside ForeverSearchingDB. No global game settings, keybindings, native UI layout or collection filters are changed. Navigation uses only explicitly requested waypoints; no automatic movement, purchases or interactions are added. Offline regression and safety tests cover the new flows; live-client rendering and map-specific behavior remain beta checks.
 
 ## Explorer tools and search performance in 0.15.0
 

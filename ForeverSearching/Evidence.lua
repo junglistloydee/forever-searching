@@ -140,7 +140,9 @@ function NS.Troubleshooting(record, reports, selected, providerError)
             lines[#lines + 1] = "Compare the other reports on the left and try another location. Different reports do not prove a location is wrong."
         end
     end
-    lines[#lines + 1] = "Check nearby doors, caves, upstairs and downstairs. No entrance or floor directions are recorded for this NPC."
+    local path=NS.db.entrancePaths and NS.db.entrancePaths[record.id]
+    lines[#lines + 1] = path and #path>0 and "Player-authored approach checkpoints are available under More > Entrance guidance. These are not verified terrain routes."
+        or "Check nearby doors, caves, upstairs and downstairs. You can record approach checkpoints under More > Entrance guidance."
     lines[#lines + 1] = "Respawn, patrol, event and quest/phase requirements are unknown. A failed target search does not prove the NPC is absent."
     return table.concat(lines, "\n\n")
 end
