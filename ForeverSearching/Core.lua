@@ -8,6 +8,7 @@ function NS.OpenSearch()
         NS.RefreshSettings()
     end
     if NS.ui.wowhead then NS.ui.wowhead.panel:Hide() end
+    if NS.ui.plannerPanel then NS.ui.plannerPanel:Hide() end
     NS.ui:Show()
     NS.UpdateMovementFade(0,true)
     if NS.ShowSearchPage then NS.ShowSearchPage() end
@@ -85,6 +86,7 @@ function NS.Observe(unit, purpose)
     NS.RememberEvidence(r, report)
     r.zone = NS.MapName(r.mapID)
     NS.db.sightings[id] = r
+    if NS.InvalidateSearch then NS.InvalidateSearch() end
     -- Bound SavedVariables growth without touching the external catalogue.
     local count, oldestID, oldestTime = 0, nil, math.huge
     for key, record in pairs(NS.db.sightings) do
@@ -148,7 +150,9 @@ events:RegisterEvent("TAXIMAP_OPENED")
 events:RegisterEvent("GOSSIP_SHOW")
 events:RegisterEvent("QUEST_DETAIL")
 events:RegisterEvent("QUEST_PROGRESS")
+events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 events:SetScript("OnEvent", function(_, event, arg)
+    if event=="GET_ITEM_INFO_RECEIVED" then if NS.InvalidateSearch then NS.InvalidateSearch() end; return end
     if event == "ADDON_LOADED" and arg == addonName then
         -- A manually copied old SavedVariables file can still define NPCSearchDB.
         -- Prefer current data; never edit any WoW configuration or binding files.

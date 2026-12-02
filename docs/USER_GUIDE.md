@@ -1,8 +1,21 @@
 # Forever Searching
 
-A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.14.7**.
+A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.15.0**.
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
+
+## Explorer tools and search performance in 0.15.0
+
+- **Tools > Active filters:** remove individual restrictions or clear them all. Source tooltips explain why a result matched. Moving around does not trigger live reordering while the pointer is over results; updates keep the selected result on its page.
+- **Back:** follows the previous query, mode, filters, page, selected record and expanded groups after opening related searches. It uses session-only history, bounded to 20 views.
+- **More on a result:** access linked NPC/item/quest records, known requirements, source comparisons, personal journal notes and Add NPC to errands. Unknown requirements remain labelled as unknown.
+- **Tools > Errands:** choose nearby repair, innkeeper, trainer or quest turn-in NPCs through search. Plan a combined route with Shopping. A stop can satisfy multiple tasks. Done/next and Skip are manual; there is no automatic movement, interaction, purchase or quest completion. Direct distances do not account for terrain, portals or travel times.
+- **Wardrobe > Help / More > Complete this look:** checks selected source ownership, known variants, usability and recorded item sources. Only confirmed missing items are added, without duplicate quantities. Unknown ownership is not treated as missing. Imported outfits can include appearances you have not collected; they cannot bypass vendor restrictions.
+- **Sharing:** copy an FS1 outfit or shopping/errand export. Paste under Import, preview, then explicitly Save import. Inspect outfit opens a private, unsaved wardrobe draft and refuses to replace unsaved work. Outfit saves create a new addon profile; duplicate names are refused. Shopping imports merge quantities without reducing them. Names/source IDs are portable data; journal notes, observed stock and personal coordinates are not exported. Imports use a bounded data parser, not executable code. Limits: 32 outfit slots, 100 shopping items, 50 errands, 16,000 input characters.
+- **Personal field journal:** up to 200 plain-text notes, 500 characters each. Notes are labelled separately from database and observation evidence. Empty text removes a note.
+- **Search work:** direct numeric item/quest lookup avoids a catalogue scan. NPC/service and quest-name substring indexes and a 12-entry text-match cache are reused independently of location and filters. Item description queries retain cached-game-data matching. New observations and item-data events invalidate caches. Unfinished catalogue coroutines pause while closed and resume without rereading completed entries. Search jobs are cancelled while closed. Concurrent jobs share a cooperative 3 ms / 128-step budget; progress rendering is throttled to 10 Hz and labels search stages.
+
+All persistent additions stay in ForeverSearchingDB. Native settings, keybindings, collection filters, purchases and final transmog application remain outside these tools. Automated regression, parser, route, UI lifecycle and synthetic performance checks cover the changes. Visual layout and client-specific availability still require live-client beta testing.
 
 ## Measured progress and closed-window cancellation in 0.14.7
 

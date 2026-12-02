@@ -7,6 +7,7 @@ local function Signature()
     for id,item in pairs(NS.db.shopping) do
         entries[#entries+1]=tostring(id)..":"..tostring(item.quantity)..":"..tostring(item.done==true)
     end
+    for id,item in pairs(NS.db.errands or {}) do entries[#entries+1]="E"..id..":"..tostring(item.done==true) end
     table.sort(entries)
     return table.concat(entries,";").."/"..tostring(NS.db.settings.factionOnly).."/"..tostring(NS.db.settings.sameZone).."/"..tostring(NS.PlayerFaction())
 end
@@ -67,6 +68,28 @@ function NS.ComputeShoppingRoute()
         end
         NS.WorkYield()
     end
+    for id,item in pairs(NS.db.errands or {}) do
+        if not item.done then
+            local key=-id
+            pending[key]={id=key,errandID=id,name=item.purpose or item.name or "Visit NPC",quantity=1}
+            local record=NS.SourceNPC and NS.SourceNPC(id) or NS.records[id]
+            eligible[key]=record and NS.FactionAllowed(record,NS.PlayerFaction())
+            if eligible[key] then
+                local vendor=vendors[id]
+                if not vendor then
+                    vendor={record=record,items={},points={}}; vendors[id]=vendor
+                    for _,point in ipairs(NS.GetEvidence(record)) do
+                        if NS.CanNavigate(point) and (not NS.db.settings.sameZone or point.mapID==initialMap) then
+                            point.world=NS.WorldPosition(point); vendor.points[#vendor.points+1]=point
+                        end
+                        NS.WorkYield()
+                    end
+                end
+                vendor.items[key]=true
+            end
+        end
+        NS.WorkYield()
+    end
     while next(pending) do
         local best
         for _,vendor in pairs(vendors) do
@@ -98,7 +121,7 @@ function NS.ComputeShoppingRoute()
         NS.WorkYield()
     end
     for id,item in pairs(pending) do
-        item.reason=eligible[id] and "No comparable vendor location in the current zone/faction filters" or "No eligible vendor recorded; use Find sources"
+        item.reason=eligible[id] and "No comparable location in the current zone/faction filters" or "No eligible source recorded; use Find sources"
         plan.unresolved[#plan.unresolved+1]=item
     end
     table.sort(plan.unresolved,function(a,b) return a.id<b.id end)
@@ -171,7 +194,7 @@ function NS.NextShoppingStop(bought)
     local stop=route.plan.stops[route.index]
     if bought then
         for _,item in ipairs(stop.items) do
-            local entry=NS.db.shopping[item.id]
+            local entry=item.errandID and NS.db.errands[item.errandID] or NS.db.shopping[item.id]
             if entry then entry.done=true end
         end
     end

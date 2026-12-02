@@ -43,9 +43,9 @@ function NS.BuildTools(ui, Text, Button, Panel, parent)
     Control("Done / undo", 114, 110, function() if selected then selected.done = not selected.done; NS.ShoppingListChanged() end end)
     Control("Find sources", 120, 234, function() if selected then NS.OpenSavedSearch("item", selected.id) end end)
     Control("Remove", 94, 364, function() if selected then NS.db.shopping[selected.id] = nil; selected = nil; NS.ShoppingListChanged() end end)
-    ui.planShoppingRoute=Control("Plan vendor route",156,474,NS.PlanShoppingRoute)
+    ui.planShoppingRoute=Control("Plan errand route",156,474,NS.PlanShoppingRoute)
     ui.startShoppingRoute=Control("Start route",126,18,NS.StartShoppingRoute,"route")
-    ui.nextShoppingStop=Control("Got items / next",142,154,function() NS.NextShoppingStop(true) end,"route")
+    ui.nextShoppingStop=Control("Done / next stop",142,154,function() NS.NextShoppingStop(true) end,"route")
     ui.skipShoppingStop=Control("Skip stop",94,306,function() NS.NextShoppingStop(false) end,"route")
     ui.stopShoppingRoute=Control("Stop",80,410,NS.StopShoppingRoute,"route")
     ui.replanShoppingRoute=Control("Replan route",126,500,NS.PlanShoppingRoute,"route")
@@ -97,7 +97,7 @@ function NS.BuildTools(ui, Text, Button, Panel, parent)
         end
         if mode ~= "recent" and mode~="route" then table.sort(entries, function(a,b) return (a.name or "") < (b.name or "") end) end
         page = math.max(1, math.min(page, math.max(1, math.ceil(#entries / 5))))
-        title:SetText(({favourites="Favourites", recent="Recent searches", shopping="Shopping list", route="Shopping vendor route", requirements="Quest requirements"})[mode])
+        title:SetText(({favourites="Favourites", recent="Recent searches", shopping="Shopping list", route="Shopping and errand route", requirements="Quest requirements"})[mode])
         local plan=NS.shoppingPlan
         hint:SetText(NS.routePlanning and "Planning vendor stops from your current position…" or mode=="route" and plan and
             string.format("%d stops · %s direct travel · %d unrouted items. Stock and prices are not verified.",#plan.stops,NS.DistanceText(plan.totalDistance),#plan.unresolved) or
@@ -125,7 +125,7 @@ function NS.BuildTools(ui, Text, Button, Panel, parent)
             end
         end
         for _, b in ipairs(controls) do b:SetShown(mode==b.toolsMode) end
-        ui.planShoppingRoute.label:SetText(NS.routePlanning and "Planning…" or "Plan vendor route")
+        ui.planShoppingRoute.label:SetText(NS.routePlanning and "Planning…" or "Plan errand route")
         ui.planShoppingRoute:SetEnabled(not NS.routePlanning)
         ui.startShoppingRoute:SetEnabled(plan~=nil and #plan.stops>0 and not plan.used and not NS.routePlanning and plan.signature==NS.ShoppingSignature())
         ui.nextShoppingStop:SetEnabled(NS.shoppingRoute~=nil)
@@ -150,7 +150,7 @@ function NS.BuildTools(ui, Text, Button, Panel, parent)
         end
     end
     NS.ShowShoppingRoutePreview=function() if ui:IsShown() then NS.ShowTools("route") end end
-    panel:SetScript("OnHide",function() NS.CancelRoutePlanning() end)
+    panel:SetScript("OnHide",function() NS.CancelRoutePlanning(); NS.CancelWork("requirements") end)
     prev:SetScript("OnClick", function() if not InCombatLockdown() then page = math.max(1,page-1); selected = nil; NS.RefreshTools() end end)
     nextPage:SetScript("OnClick", function() if not InCombatLockdown() then page = page+1; selected = nil; NS.RefreshTools() end end)
     panel:Hide()

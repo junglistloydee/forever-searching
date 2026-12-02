@@ -4,6 +4,7 @@ function NS.InitPersonal()
     for _, key in ipairs({"favourites", "recentSearches", "shopping", "vendorStock"}) do
         if type(NS.db[key]) ~= "table" then NS.db[key] = {} end
     end
+    if NS.InitPlanner then NS.InitPlanner() end
 end
 
 function NS.EntityInfo(record)
@@ -74,6 +75,7 @@ end
 
 function NS.OpenSavedSearch(mode, query)
     if InCombatLockdown() then return end
+    if NS.SaveSearchView then NS.SaveSearchView() end
     NS.OpenSearch()
     NS.db.settings.searchMode = mode
     NS.selected, NS.ui.page = nil, 1

@@ -5,6 +5,8 @@ local NS={}
 for _,file in ipairs({"Work.lua","Data.lua","Evidence.lua","Distance.lua","Settings.lua","ItemText.lua","Sources.lua","Personal.lua","Results.lua"}) do
     assert(loadfile(root..file))("ForeverSearching",NS)
 end
+local searchIndex=loadfile(root.."SearchIndex.lua")
+if searchIndex then searchIndex("ForeverSearching",NS) end
 local nearest,stockLookups,itemCalls=0,0,0
 function InCombatLockdown() return false end
 local function vector(x,y) return {GetXY=function() return x,y end} end

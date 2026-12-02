@@ -2,14 +2,31 @@ local _, NS = ...
 local gold = {1, 0.82, 0}
 local muted = {0.70, 0.70, 0.70}
 local pageSize = 6
+function NS.HoldResultOrder()
+    local ui=NS.ui
+    if not ui then return end
+    ui.resultsHovered=true
+    if ui.searchPending and ui.pendingSearchKey==ui.completedSearchKey then
+        NS.CancelWork("search")
+        ui.searchPending,ui.refreshAgain,ui.refreshWhenUnhover=false,false,true
+    end
+end
 function NS.UpdateSearchProgress(elapsed)
     local ui = NS.ui
     if InCombatLockdown() or not ui or not ui.searchProgress then return end
     local progress = ui.searchProgress
-    local stage, checked, total = NS.SearchActivity()
+    local stage, checked, total, job = NS.SearchActivity()
     local active = stage ~= nil and ui:IsShown() and not ui.transmogPanel:IsShown()
     progress:SetShown(active); ui.status:SetShown(not active)
     if not active then progress.elapsed=0; return end
+    if job=="search" then
+        local all=NS.db.settings.searchMode=="all"
+        local step=stage:find("Filtering",1,true) and 4 or stage:find("Sorting",1,true) and 5
+            or stage:find("Grouping",1,true) and 6 or stage:find("sections",1,true) and 7
+            or stage:lower():find("quest",1,true) and 3 or stage:lower():find("item",1,true) and 2 or 1
+        if not all then step=step<=3 and 1 or step-2 end
+        stage=string.format("Stage %d/%d - %s",step,all and 7 or 5,stage)
+    end
     progress.elapsed = (progress.elapsed or 0) + (elapsed or 0)
     progress.pulse:ClearAllPoints()
     if total and total > 0 then
@@ -176,6 +193,14 @@ local function RenderSearch(results)
         NS.selected = replacement
     end
     ui.displayRows = NS.DisplayRows(results)
+    if ui.restoreSelection then
+        for _,record in ipairs(ui.displayRows) do if NS.Key(record)==ui.restoreSelection then NS.selected=record; ui.restoreSelection=nil; break end end
+        ui.restoreSelection=nil
+    end
+    if ui.keepSelectedVisible and NS.selected then
+        for i,record in ipairs(ui.displayRows) do if NS.Key(record)==NS.Key(NS.selected) then ui.page=math.ceil(i/pageSize); break end end
+    end
+    ui.keepSelectedVisible=nil
     ui.distanceOrigin = OriginKey(NS.searchOrigin)
     local pages = math.max(1, math.ceil(#(ui.displayRows or ui.results) / pageSize))
     ui.page = math.min(ui.page or 1, pages)
@@ -217,13 +242,14 @@ function NS.Refresh(renderOnly)
     ui.typingTicket=(ui.typingTicket or 0)+1
     NS.PrepareTarget()
     local query = ui.search:GetText()
-    if NS.db.settings.searchMode ~= "npc" and query:match("%S") then
+    if NS.db.settings.searchMode ~= "npc" and query:match("%S") and (not query:match("^%d+$") or not NS.provider) then
         if NS.db.settings.searchMode == "all" then NS.StartReference("item"); NS.StartReference("quest")
         else NS.StartReference(NS.db.settings.searchMode) end
     end
     local key = query .. ":" .. NS.db.settings.sort .. ":" .. tostring(NS.db.settings.sameZone)
         .. ":" .. tostring(NS.db.settings.factionOnly) .. ":" .. tostring(NS.PlayerFaction()) .. ":" .. NS.db.settings.searchMode .. ":" .. NS.db.settings.sourceFilter .. ":" .. tostring(NS.db.settings.knownOnly)
     if renderOnly == true and ui.results and ui.completedSearchKey == key then RenderSearch(ui.results); return end
+    if ui.resultsHovered and ui.completedSearchKey==key then ui.refreshWhenUnhover=true; return end
     if ui.searchPending and ui.pendingSearchKey == key then ui.refreshAgain = true; return end
     ui.pendingSearchKey, ui.searchPending, ui.refreshAgain = key, true, false
     ui.count:SetText("Finding closest sources…")
@@ -231,6 +257,7 @@ function NS.Refresh(renderOnly)
         for _, row in ipairs(ui.rows) do row:Hide() end
         ui.empty:SetText("Searching the NPC catalogue…")
     end
+    ui.keepSelectedVisible=ui.completedSearchKey==key
     NS.RequestFind(query, function(results)
         ui.searchPending, ui.completedSearchKey = false, key
         RenderSearch(results)
@@ -361,7 +388,12 @@ function NS.BuildUI()
         if type(ui.PortraitContainer) == "table" then portrait = portrait or ui.PortraitContainer.portrait end
         if type(portrait) == "table" and portrait.SetTexture then portrait:SetTexture(portraitAsset) end
     end
-    Text(ui, "An explorer's field guide · WoW Forever", "GameFontHighlightSmall", 66, -48, 350, muted)
+    Text(ui, "An explorer's field guide", "GameFontHighlightSmall", 66, -48, 190, muted)
+    local plannerButton=Button(ui,"Tools",94,26); plannerButton:SetPoint("TOPLEFT",266,-40)
+    plannerButton:SetScript("OnClick",function() NS.ShowPlanner() end)
+    local backSearch=Button(ui,"Back",58,26); backSearch:SetPoint("TOPLEFT",368,-40)
+    backSearch:SetScript("OnClick",function() NS.BackSearch() end)
+    ui.backSearch=backSearch
     local close = type(ui.CloseButton) == "table" and ui.CloseButton or CreateFrame("Button", nil, ui, "UIPanelCloseButton")
     ui.closeButton = close
     if close ~= ui.CloseButton then close:SetSize(32, 32); close:SetPoint("TOPRIGHT", -2, -2) end
@@ -481,14 +513,22 @@ function NS.BuildUI()
         row.location = Text(row, "", "GameFontHighlightSmall", 10, -39, 297, muted)
         row.location:SetMaxLines(1)
         row:SetScript("OnEnter", function(self)
-            if self.record and self.record.itemID then
+            NS.HoldResultOrder()
+            if self.record and not self.record.isSection then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetHyperlink("item:" .. self.record.itemID)
+                if self.record.itemID then GameTooltip:SetHyperlink("item:" .. self.record.itemID)
+                else GameTooltip:AddLine(self.record.displayName or self.record.name,1,0.82,0) end
+                local labels={vendors="Sold by",drops="Dropped by",rewards="Quest reward",givers="Quest giver"}
+                GameTooltip:AddLine((labels[self.record.sourceKind] or "Source")..": "..(self.record.displayPurpose or self.record.purpose or "Not recorded"),1,1,1,true)
+                local metric=NS.searchResults[NS.Key(self.record)]
+                GameTooltip:AddLine("Matched: "..(self.record.matchReason or metric and metric.matchReason or "Recorded details"),0.8,0.8,0.8,true)
                 GameTooltip:Show()
             end
         end)
         row:SetScript("OnLeave", function(self)
+            ui.resultsHovered=false
             GameTooltip:Hide()
+            if ui.refreshWhenUnhover then ui.refreshWhenUnhover=false; NS.Refresh() end
         end)
         row:SetScript("OnClick", function(self)
             if InCombatLockdown() then return end
@@ -522,6 +562,9 @@ function NS.BuildUI()
     local detail = Inset(content, 358, -171, 398, 402)
     ui.detailName = Text(detail, "", "GameFontNormalLarge", 18, -19, 362, gold)
     ui.detailName:SetMaxLines(2)
+    ui.detailName:SetWidth(280)
+    local more=Button(detail,"More",66,25); more:SetPoint("TOPRIGHT",-12,-12)
+    more:SetScript("OnClick",function() NS.ShowEntityTools(NS.selected) end)
     ui.detailRole = Text(detail, "", "GameFontHighlight", 18, -67, 362)
     ui.detailRole:SetHeight(36)
     ui.detailRole:SetJustifyV("TOP")
@@ -871,8 +914,15 @@ function NS.BuildUI()
     end)
     launcher:SetScript("OnLeave", function() GameTooltip:Hide() end)
     NS.BuildTransmogUI(ui, Text, Button, Panel, Inset)
+    NS.BuildPlannerUI(ui,Text,Button,Panel)
     NS.BuildWowheadUI(ui, Text, Button, Panel)
     ui:SetScript("OnHide", function()
+        if ui.plannerBox then ui.plannerBox:ClearFocus() end
+        if ui.plannerPanel and not InCombatLockdown() then ui.plannerPanel:Hide() end
+        NS.CancelWork("planner")
+        NS.CancelWork("requirements")
+        ui.resultsHovered=false
+        ui.refreshWhenUnhover=false
         if ui.choiceMenu and not InCombatLockdown() then ui.choiceMenu:Hide() end
         ui.typingTicket=(ui.typingTicket or 0)+1
         search:ClearFocus(); github:ClearFocus()
@@ -884,11 +934,13 @@ function NS.BuildUI()
         ui.searchPending, ui.refreshAgain = false, false
     end)
     ui:SetScript("OnUpdate", function(self, elapsed)
-        NS.UpdateSearchProgress(elapsed)
+        self.progressElapsed=(self.progressElapsed or 0)+elapsed
+        if self.progressElapsed>=0.1 then NS.UpdateSearchProgress(self.progressElapsed); self.progressElapsed=0 end
         self.fadeElapsed=(self.fadeElapsed or 0)+elapsed
         if self.fadeElapsed>=0.1 then NS.UpdateMovementFade(self.fadeElapsed); self.fadeElapsed=0 end
         if not NS.db.settings.liveRefresh or InCombatLockdown() or not self:IsShown() or self.searchPending
-            or ui.transmogPanel:IsShown() or settings:IsShown() or evidence:IsShown() or vendorPanel:IsShown() or ui.toolsPanel:IsShown() then return end
+            or ui.transmogPanel:IsShown() or settings:IsShown() or evidence:IsShown() or vendorPanel:IsShown() or ui.toolsPanel:IsShown() or ui.plannerPanel:IsShown() then return end
+        if ui.resultsHovered then return end
         self.distanceElapsed = (self.distanceElapsed or 0) + elapsed
         if self.distanceElapsed < 2 then return end
         self.distanceElapsed = 0

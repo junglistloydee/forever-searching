@@ -24,6 +24,8 @@ if loadfile("ForeverSearching/Work.lua") then defaultRoot = "ForeverSearching/" 
 local currentRelease = arg[1] == nil
 local root = arg[1] and (arg[1] .. "/") or defaultRoot
 if currentRelease then assert(loadfile(root .. "Work.lua"))("ForeverSearching", NS) end
+local searchIndex=loadfile(root .. "SearchIndex.lua")
+if searchIndex then searchIndex("ForeverSearching",NS) end
 for _, file in ipairs({"Data.lua", "Evidence.lua", "Distance.lua", "Settings.lua"}) do
     assert(loadfile(root .. file))("ForeverSearching", NS)
 end

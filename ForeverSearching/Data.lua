@@ -130,6 +130,9 @@ function NS.MapName(mapID)
 end
 
 function NS.StartCatalogue()
+    if NS.WorkPaused("catalogue") then
+        NS.catalogueStarted,NS.catalogueLoading=true,true; NS.ResumeWork("catalogue"); return
+    end
     if NS.catalogueStarted then return end
     local db = LibQuestieDB
     if not db or type(db.RequireContract) ~= "function" then
@@ -198,6 +201,7 @@ function NS.StartCatalogue()
             end
     end, function()
         NS.catalogueLoading = false
+        if NS.InvalidateSearch then NS.InvalidateSearch() end
         NS.catalogueStatus = string.format("QuestieDB: %d NPCs · catalogue ready%s", count,
             db.readMode == "source" and " · SOURCE MODE" or "")
         if NS.Refresh and (not NS.ui or NS.ui:IsShown()) then NS.Refresh() end
@@ -242,9 +246,15 @@ function NS.Find(query, context)
         NS.WorkYield()
     end
     NS.SetWorkStage("Preparing NPC search")
-    local records, sightings = NS.WorkKeys(NS.records), NS.WorkKeys(NS.db.sightings)
+    local function Keys(source)
+        if NS.MatchKeys then return NS.MatchKeys("NPCs",source,query,NS.NPCSearchText,function(r)
+            return query=="" or NS.NPCSearchText(r):find(query,1,true)~=nil
+        end) end
+        return NS.WorkKeys(source)
+    end
+    local records, sightings = Keys(NS.records), Keys(NS.db.sightings)
     local total=#records+#sightings
-    NS.SetWorkProgress(0,total,"Checking NPCs")
+    NS.SetWorkProgress(0,total,"Locating NPCs")
     for i, id in ipairs(records) do Add(NS.records[id]); NS.SetWorkProgress(i,total) end
     for i, id in ipairs(sightings) do
         if not seen[id] then Add(NS.db.sightings[id]) end

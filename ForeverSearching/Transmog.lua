@@ -100,6 +100,7 @@ function T.Source(sourceID)
     return {sourceID=sourceID,name=name or ("Appearance "..sourceID),namePending=not name,icon=icon,usable=usable,reason=reason,link=link,itemID=Number(info.itemID) and info.itemID or nil,
         visualID=Number(info.visualID) and info.visualID or nil,category=Number(info.categoryID) and info.categoryID or nil,
         collected=NS.Readable(info.isCollected) and info.isCollected == true,
+        collectionKnown=NS.Readable(info.isCollected) and type(info.isCollected)=="boolean",
         hidden=Read(Collection().IsAppearanceHiddenVisual,sourceID) == true}
 end
 

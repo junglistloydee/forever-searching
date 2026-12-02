@@ -71,7 +71,7 @@ assert(loadfile(runtimeRoot .. "Distance.lua"))("ForeverSearching", NS)
 assert(loadfile(runtimeRoot .. "Settings.lua"))("ForeverSearching", NS)
 assert(loadfile(runtimeRoot .. "ItemText.lua"))("ForeverSearching", NS)
 assert(loadfile(runtimeRoot .. "Sources.lua"))("ForeverSearching", NS)
-for _, file in ipairs({"Controls.lua", "Personal.lua", "Results.lua", "QuestDetails.lua", "Merchants.lua", "ToolsUI.lua", "Transmog.lua", "VendorProfiles.lua", "Links.lua", "Navigation.lua", "ShoppingRoute.lua", "TransmogUI.lua"}) do assert(loadfile(runtimeRoot .. file))("ForeverSearching", NS) end
+for _, file in ipairs({"SearchIndex.lua", "Planner.lua", "PlannerUI.lua", "Controls.lua", "Personal.lua", "Results.lua", "QuestDetails.lua", "Merchants.lua", "ToolsUI.lua", "Transmog.lua", "VendorProfiles.lua", "Links.lua", "Navigation.lua", "ShoppingRoute.lua", "TransmogUI.lua"}) do assert(loadfile(runtimeRoot .. file))("ForeverSearching", NS) end
 assert(loadfile(runtimeRoot .. "Core.lua"))("ForeverSearching", NS)
 eventFrame.handler(nil, "ADDON_LOADED", "ForeverSearching")
 check(NS.db.marker == 8, "Default marker is skull")
@@ -1056,6 +1056,8 @@ do
     local originalCreate, previousUI, previousLauncher = CreateFrame, NS.ui, NS.launcher
     local previousShowSearch, previousShowTransmog = NS.ShowSearchPage, NS.ShowTransmogPage
     local previousRefreshTools,previousShowTools,previousPreview=NS.RefreshTools,NS.ShowTools,NS.ShowShoppingRoutePreview
+    local plannerFunctions={}
+    for _,key in ipairs({"ShowFilters","ShowJournal","ShowRequirements","ShowAlternatives","ShowLookPlan","ShowErrands","ShowShare","ShowImport","ShowEntityTools","ShowPlanner","LoadOutfitDraft"}) do plannerFunctions[key]=NS[key] end
     CreateFrame = function(kind, name, parent, template)
         if template and (template:find("PortraitFrameTemplate",1,true) or template == "InsetFrameTemplate") then error("Template unavailable") end
         return originalCreate(kind, name, parent, template)
@@ -1071,6 +1073,7 @@ check(NS.ui.template == "BasicFrameTemplateWithInset,BackdropTemplate", "A missi
     CreateFrame, NS.ui, NS.launcher = originalCreate, previousUI, previousLauncher
     NS.ShowSearchPage, NS.ShowTransmogPage = previousShowSearch, previousShowTransmog
     NS.RefreshTools,NS.ShowTools,NS.ShowShoppingRoutePreview=previousRefreshTools,previousShowTools,previousPreview
+    for key,value in pairs(plannerFunctions) do NS[key]=value end
     NS.UpdateEscapeRegistration()
 end
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "transmog.lua"))))(NS,check,drain,function(value) combat=value end,function(event) eventFrame.handler(nil,event) end)
@@ -1128,6 +1131,7 @@ assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "navigatio
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "shopping-route.lua"))))(NS,check,drain,function(value) combat=value end,function(event) eventFrame.handler(nil,event) end)
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "search-optimizations.lua"))))(NS,check,drain)
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "usability.lua"))))(NS,check,drain,function(value) combat=value end)
+assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "planner.lua"))))(NS,check,drain,function(value) combat=value end)
 check(bindingWrites == 0, "All search, reset, combat, Escape and command paths leave binding profiles untouched")
 check(gameSettingsWrites == 0, "All lifecycle, search, reset, settings and malformed-data paths leave global WoW settings untouched")
 print(string.format("PASS: %d checks", tests))

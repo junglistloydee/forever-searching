@@ -4,7 +4,7 @@ A free addon for WoW Forever that brings NPC, item and quest search, vendor disc
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
 
-**Status:** Public beta · **Version:** 0.14.7 · **Interface:** 16001
+**Status:** Public beta · **Version:** 0.15.0 · **Interface:** 16001
 
 ## Features
 
@@ -16,6 +16,12 @@ A free addon for WoW Forever that brings NPC, item and quest search, vendor disc
 - Browse collected appearances, preview looks, and save custom wardrobe profiles.
 - Load a saved set into the transmog vendor preview with a click; confirm the cost and application in the native vendor screen.
 - Copy Wowhead links for further research.
+- Use **Tools** for removable search filters, personal notes, requirements, alternative item sources and shared plans.
+- Add NPC errands through **More** on a result, then combine them with shopping into nearby-first stops. Distances are direct bearings, not walking times.
+- Use **Back** to restore your previous query, filters and expanded groups when following related records.
+- In the wardrobe, choose **Help / More > Complete this look** to review missing pieces and add confirmed missing items to Shopping.
+- Export outfits or shopping/errand plans as text. Imports require a preview and an explicit save; no native outfits are changed.
+- Exact item IDs use direct lookups; reusable text indexes and a bounded match cache reduce repeat searches. Closing pauses unfinished catalogue loading without doing hidden search work.
 
 ## Installation
 
@@ -49,6 +55,7 @@ npm install --prefix .tools fengari-node-cli@0.1.0
 node .tools/node_modules/fengari-node-cli/src/lua-cli.js tests/run.lua
 node .tools/node_modules/fengari-node-cli/src/lua-cli.js tests/performance.lua
 node .tools/node_modules/fengari-node-cli/src/lua-cli.js tests/search-performance.lua
+node .tools/node_modules/fengari-node-cli/src/lua-cli.js tests/work-budget.lua
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-build-safety.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 ```

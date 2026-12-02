@@ -134,7 +134,10 @@ function NS.BuildTransmogUI(ui,Text,Button,Panel,Inset)
                 local choice=state.draft[slot.slot]; local source=choice and T.Source(choice.sourceID)
                 b.icon:SetTexture(source and source.icon or slot.icon)
                 b:SetBackdropColor(i==state.slotIndex and 0.35 or 0.10,i==state.slotIndex and 0.25 or 0.10,0.05,1)
-                b.mark:SetText(choice and "+" or "")
+                local saved=state.profileID and NS.db.transmogProfiles[state.profileID]
+                local prior=saved and saved.slots[slot.slot]
+                local changed=not T.SameSlots(choice and {[slot.slot]=choice} or {},prior and {[slot.slot]=prior} or {})
+                b.mark:SetText(source and source.usable~=true and "!" or changed and "*" or choice and "+" or "")
                 b:SetBackdropBorderColor(i==state.slotIndex and 1 or 0.3,i==state.slotIndex and 0.82 or 0.3,0.1,1)
             end
         end
@@ -303,7 +306,7 @@ function NS.BuildTransmogUI(ui,Text,Button,Panel,Inset)
             end
             RenderItems()
             Say(state.previewFailed and "Preview incomplete; selected IDs remain saved. Use Blizzard's preview to verify." or
-                "Your collection filters are unchanged. Preview-only pieces cannot bypass vendor restrictions.")
+                "Slots: * unsaved change, ! restricted/unknown, + saved choice. Final approval stays at the vendor.")
             if state.refreshAfter then state.refreshAfter=false; ScheduleRefresh() end
         end,function() state.browsing=false; Say("Collection data unavailable. Refresh to retry; no native settings were changed.") end)
     end
@@ -358,6 +361,13 @@ function NS.BuildTransmogUI(ui,Text,Button,Panel,Inset)
             b.profile=rows[(state.profilePage-1)*6+i]; b:SetShown(b.profile~=nil)
             if b.profile then b.label:SetText((b.profile.id==state.profileID and "> " or "")..b.profile.name) end
         end
+    end
+    function NS.LoadOutfitDraft(plan)
+        if InCombatLockdown() then return nil,"Open outfits after combat." end
+        if not CanLeave() then return nil,"Save or revert your current draft first." end
+        Load({name=plan.name,slots=plan.slots}); Dirty(); Profiles(); NS.ShowTransmogPage()
+        Say("Imported draft: * changed slot; ! restriction or unknown usability. Save changes to keep this set.")
+        return true
     end
     state.profileButtons={}
     for i=1,6 do
@@ -461,8 +471,10 @@ function NS.BuildTransmogUI(ui,Text,Button,Panel,Inset)
         end)
     end)
     state.helpMenu=Action("Help / More...",16,-472,180,function()
-        Choose("Wardrobe tools",{{name="Outfit checklist",button=state.checklist},{name="Refresh collection",button=state.refresh},
-            {name="Collection diagnostics",button=state.diagnosticsButton}},function(entry) Invoke(entry.button) end)
+        Choose("Wardrobe tools",{{name="Outfit checklist",button=state.checklist},{name="Complete this look",run=function() NS.ShowLookPlan(state.draft) end},
+            {name="Share this outfit",run=function() NS.ShowShare("O",name:GetText()~="" and name:GetText() or "My outfit",state.draft) end},
+            {name="Import outfit / plan",run=NS.ShowImport},{name="Refresh collection",button=state.refresh},
+            {name="Collection diagnostics",button=state.diagnosticsButton}},function(entry) if entry.run then entry.run() else Invoke(entry.button) end end)
     end)
     Text(panel,"Drag model to rotate · scroll to zoom","GameFontHighlightSmall",212,-75,318)
     -- Search comes before slot/type filtering.
@@ -486,6 +498,7 @@ function NS.BuildTransmogUI(ui,Text,Button,Panel,Inset)
     state.events=events
     function NS.ShowSearchPage()
         if InCombatLockdown() then return end
+        ui.resultsHovered=false
         if ui.choiceMenu then ui.choiceMenu:Hide() end
         if ui.wowhead then ui.wowhead.panel:Hide() end
         ClosePopup(); infoPanel:Hide(); panel:Hide(); ui.searchPage:Show(); ui:SetSize(780,710)

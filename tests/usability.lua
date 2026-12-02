@@ -99,10 +99,12 @@ for _,key in ipairs({"search","catalogue","itemIndex","questIndex"}) do
 end
 NS.catalogueStarted,NS.catalogueLoading,NS.itemLoading,NS.questLoading=true,true,true,true
 NS.Close(); drain()
-check(resumed==0 and published==0 and NS.SearchActivity()==nil,"Closing cancels all search and catalogue jobs before queued work resumes")
+check(resumed==0 and published==0 and NS.SearchActivity()==nil,"Closing stops all search and catalogue work before queued jobs resume")
 check(not NS.catalogueStarted and not NS.catalogueLoading and not NS.itemLoading and not NS.questLoading,"Cancelled loading is reset so reopening can retry")
 NS.ui.search:SetText("closed-window-search"); NS.Refresh(); drain()
 check(not NS.ui.searchPending and not NS.SearchActivity(),"Hidden edits and refresh callbacks cannot start searches")
+check(NS.WorkPaused("catalogue") and NS.WorkPaused("itemIndex") and NS.WorkPaused("questIndex"),"Unfinished catalogue work remains resumable while closed")
+NS.CancelWork("catalogue"); NS.CancelWork("itemIndex"); NS.CancelWork("questIndex")
 NS.catalogueStarted,NS.catalogueLoading=savedStarted,savedLoading
 NS.itemLoading,NS.questLoading=savedItemLoading,savedQuestLoading
 NS.OpenSearch(); drain()

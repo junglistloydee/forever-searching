@@ -16,10 +16,10 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($suite in @('tests/run.lua', 'tests/performance.lua', 'tests/search-performance.lua')) {
+          foreach ($suite in @('tests/run.lua', 'tests/performance.lua', 'tests/search-performance.lua', 'tests/work-budget.lua')) {
             $result = & node .tools/node_modules/fengari-node-cli/src/lua-cli.js $suite 2>&1
             $result
-            if ($LASTEXITCODE -ne 0 -or ($result -join "`n") -notmatch 'PASS:') {
+            if ($LASTEXITCODE -ne 0 -or ($result -join "`n") -notmatch 'PASS:' -or ($result -join "`n") -match 'stack traceback:') {
               throw "Lua suite failed: $suite"
             }
           }

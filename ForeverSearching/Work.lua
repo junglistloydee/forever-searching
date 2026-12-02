@@ -1,5 +1,9 @@
 local _, NS = ...
 local jobs, threads = {}, {}
+local order, scheduled, pumping = {}, false, false
+local sharedDeadline, sharedSteps
+local Clock, Pump
+function NS.InWork() return threads[coroutine.running()]~=nil end
 function NS.SetWorkStage(label)
     local job = threads[coroutine.running()]
     if job then job.stage, job.checked, job.total = label, nil, nil end
@@ -21,10 +25,10 @@ end
 
 function NS.CancelSearchWork()
     NS.CancelWork("search")
-    NS.CancelWork("catalogue")
+    NS.PauseWork("catalogue")
     if NS.catalogueLoading then NS.catalogueStarted=nil; NS.catalogueLoading=false end
     for _, kind in ipairs({"item","quest"}) do
-        NS.CancelWork(kind .. "Index")
+        NS.PauseWork(kind .. "Index")
         if NS[kind .. "Loading"] then
             NS[kind .. "Loading"]=false
             NS[kind .. "Status"]=nil
@@ -36,10 +40,10 @@ function NS.SearchActivity()
     for _, entry in ipairs({{"catalogue", "Loading NPCs"}, {"itemIndex", "Loading items"},
         {"questIndex", "Loading quests"}, {"search", "Finding closest sources"}}) do
         local job = jobs[entry[1]]
-        if job then return job.stage or entry[2], job.checked, job.total end
+        if job and not job.paused then return job.stage or entry[2], job.checked, job.total, entry[1] end
     end
 end
-local function Clock()
+Clock = function()
     return debugprofilestop and debugprofilestop() or os.clock() * 1000
 end
 
@@ -47,31 +51,65 @@ function NS.WorkYield()
     local job = threads[coroutine.running()]
     if not job then return end
     job.steps = job.steps + 1
-    if job.steps >= 128 or Clock() >= job.deadline then coroutine.yield() end
+    sharedSteps = (sharedSteps or 0) + 1
+    if job.steps >= 128 or sharedSteps >= 128 or Clock() >= job.deadline then coroutine.yield() end
 end
 
-function NS.RunWork(key, work, complete, failed)
-    local previous = jobs[key]
-    if previous then threads[previous.thread] = nil end
-    local job = {thread = coroutine.create(work)}
-    jobs[key], threads[job.thread] = job, job
-    local function Resume()
-        if jobs[key] ~= job then return end
-        if InCombatLockdown() then C_Timer.After(0.2, Resume); return end
-        job.deadline, job.steps = Clock() + 3, 0
-        local ok, result = coroutine.resume(job.thread)
-        if not ok or coroutine.status(job.thread) == "dead" then
-            jobs[key], threads[job.thread] = nil, nil
-            if ok then complete(result) elseif failed then failed(result) end
-        else C_Timer.After(0.01, Resume) end
+local function Schedule()
+    if scheduled then return end
+    for _,job in pairs(jobs) do
+        if not job.paused then
+            scheduled=true
+            C_Timer.After(InCombatLockdown() and 0.2 or 0.01,function() scheduled=false; Pump(true) end)
+            return
+        end
     end
-    -- Small searches still finish immediately; larger jobs yield before blocking a frame.
-    Resume()
 end
 
 function NS.CancelWork(key)
     local job = jobs[key]
     if job then threads[job.thread], jobs[key] = nil, nil end
+end
+
+function NS.PauseWork(key)
+    if jobs[key] then jobs[key].paused=true end
+end
+function NS.WorkPaused(key) return jobs[key] and jobs[key].paused == true end
+function NS.ResumeWork(key)
+    if not NS.WorkPaused(key) then return false end
+    jobs[key].paused=false; Schedule(); return true
+end
+
+Pump = function(reset)
+    if pumping then return end
+    if InCombatLockdown() then Schedule(); return end
+    if reset or not sharedDeadline then sharedDeadline,sharedSteps=Clock()+3,0 end
+    pumping=true
+    local visits=#order
+    while visits>0 and sharedSteps<128 and Clock()<sharedDeadline do
+        visits=visits-1
+        local job=table.remove(order,1)
+        if jobs[job.key]==job then
+            if not job.paused then
+                job.deadline,job.steps=sharedDeadline,0
+                local ok,result=coroutine.resume(job.thread)
+                if not ok or coroutine.status(job.thread)=="dead" then
+                    jobs[job.key],threads[job.thread]=nil,nil
+                    if ok then job.complete(result) elseif job.failed then job.failed(result) end
+                end
+            end
+            if jobs[job.key]==job then order[#order+1]=job end
+        end
+    end
+    pumping=false; Schedule()
+end
+
+function NS.RunWork(key, work, complete, failed)
+    NS.CancelWork(key)
+    local job={key=key,thread=coroutine.create(work),complete=complete,failed=failed}
+    jobs[key],threads[job.thread]=job,job
+    order[#order+1]=job
+    if scheduled or pumping then Schedule() else Pump(false) end
 end
 
 function NS.SortResults(items, less)

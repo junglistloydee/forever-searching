@@ -6,6 +6,7 @@ local function RefreshStatus()
 end
 
 function NS.StartReference(kind)
+    if NS.WorkPaused(kind .. "Index") then NS[kind .. "Loading"]=true; NS.ResumeWork(kind .. "Index"); return end
     if NS[kind .. "ObservedOnly"] and NS.provider and LibQuestieDB and LibQuestieDB.Item then
         NS[kind .. "Ready"] = false
         NS[kind .. "ObservedOnly"] = nil
@@ -58,6 +59,7 @@ function NS.StartReference(kind)
         if kind == "item" then NS.MergeObservedItems() end
     end, function()
         NS[kind .. "Loading"], NS[kind .. "Ready"] = false, true
+        if NS.InvalidateSearch then NS.InvalidateSearch() end
         NS[kind .. "Status"] = kind == "item" and "Items ready · cached descriptions · stock/prices not live" or "Quest catalogue ready · availability not verified"
         RefreshStatus()
         if NS.ui and NS.ui:IsShown() then NS.Refresh() end
@@ -72,7 +74,7 @@ end
 local function NPC(id)
     if NS.records[id] then return NS.records[id] end
     local record = NS.provider and NS.NPCRecord(id, NS.provider.GetAll(id, NS.NPCFields))
-    if record then NS.records[id] = record end
+    if record then NS.records[id] = record; if NS.InvalidateSearch then NS.InvalidateSearch() end end
     if record then return record end
     if NS.db.sightings[id] then return NS.db.sightings[id] end
     local vendor = NS.db.vendorStock[id]
@@ -90,7 +92,9 @@ local function Item(id)
     entry.name, entry.vendors, entry.npcDrops, entry.questRewards = values[1], values[2], values[3], values[4]
     entry.relatedQuests, entry.startQuest = values[5], values[6]
     entry.loaded = true
+    local new=NS.items[id]==nil
     NS.items[id] = entry
+    if new and NS.InvalidateSearch then NS.InvalidateSearch() end
     return entry
 end
 
@@ -104,10 +108,13 @@ local function Quest(id)
     entry = entry or {id = id}
     entry.name, entry.startedBy, entry.finishedBy, entry.objectives, entry.sourceItemId, entry.requiredSourceItems = v[1], v[2], v[3], v[4], v[5], v[6]
     entry.loaded = true
+    local new=NS.quests[id]==nil
     NS.quests[id] = entry
+    if new and NS.InvalidateSearch then NS.InvalidateSearch() end
     return entry
 end
 
+NS.SourceNPC,NS.SourceItem,NS.SourceQuest=NPC,Item,Quest
 -- Direct item lookup for shopping routes: no catalogue scan or temporary
 -- changes to the player's search mode/source filters are needed.
 function NS.ShoppingVendors(itemID)
@@ -220,11 +227,16 @@ function NS.FindSources(query, kind, context)
         end
         if #results == before then Add(nil, item.name, "No NPC source matches the current data/filters", itemID, questID) end
     end
-    if query ~= "" and NS[kind .. "Ready"] then
+    local exactID=query:match("^%d+$") and tonumber(query)
+    if exactID then if kind=="item" then Item(exactID) else Quest(exactID) end end
+    if query ~= "" and (NS[kind .. "Ready"] or exactID) then
         NS.SetWorkStage("Preparing " .. kind .. " search")
         local entries=kind == "item" and NS.items or NS.quests
-        local keys=NS.WorkKeys(entries)
-        NS.SetWorkProgress(0,#keys,"Checking " .. (kind=="item" and "items" or "quests"))
+        local keys=exactID and (entries[exactID] and {exactID} or {}) or NS.MatchKeys and NS.MatchKeys(kind,entries,query,
+            function(entry) return entry.name or "" end,function(entry,id)
+                return kind=="item" and NS.ItemMatches(entry,query,words) or kind=="quest" and (string.lower(entry.name or ""):find(query,1,true)~=nil or tostring(id)==query)
+            end) or NS.WorkKeys(entries)
+        NS.SetWorkProgress(0,#keys,"Resolving " .. (kind=="item" and "item" or "quest") .. " sources")
         for position, id in ipairs(keys) do
             local indexed=entries[id]
             if (kind == "item" and NS.ItemMatches(indexed, query, words)) or
