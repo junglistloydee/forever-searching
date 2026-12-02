@@ -64,6 +64,7 @@ local function run(callback)
     callback()
     maxSlice, slices = math.max(maxSlice, elapsed - before), slices + 1
 end
+if currentRelease then NS.SearchDataReady=NS.Refresh end
 run(NS.StartCatalogue)
 while #queue > 0 do run(table.remove(queue, 1)) end
 assert(results and #results == 3000, "All NPCs must remain searchable")

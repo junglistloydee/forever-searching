@@ -6,10 +6,7 @@ function NS.HoldResultOrder()
     local ui=NS.ui
     if not ui then return end
     ui.resultsHovered=true
-    if ui.searchPending and ui.pendingSearchKey==ui.completedSearchKey then
-        NS.CancelWork("search")
-        ui.searchPending,ui.refreshAgain,ui.refreshWhenUnhover=false,false,true
-    end
+
 end
 function NS.UpdateSearchProgress(elapsed)
     local ui = NS.ui
@@ -53,6 +50,7 @@ function NS.InstallSearchLinkHook()
         NS.RefreshSettings()
         ui.search:SetText(tostring(id))
         ui.search:HighlightText()
+        NS.Refresh()
         NS.SetStatus("Searching linked item ID " .. id .. ".")
     end
     if type(ChatFrameUtil) == "table" and type(ChatFrameUtil.InsertLink) == "function" then
@@ -236,21 +234,38 @@ local function RenderSearch(results)
     if ui.evidencePanel and ui.evidencePanel:IsShown() then NS.RefreshEvidence() end
 end
 
-function NS.Refresh(renderOnly)
+function NS.SearchDataReady()
+    local ui=NS.ui
+    if not ui or not ui.waitingForData or ui.preparingSearch or not ui:IsShown() then return end
+    if NS.catalogueLoading or NS.itemLoading or NS.questLoading then return end
+    ui.waitingForData=false
+    NS.Refresh(false, true)
+end
+
+function NS.Refresh(renderOnly, dataReady)
     local ui = NS.ui
     if not ui or not ui:IsShown() or InCombatLockdown() then return end
     ui.typingTicket=(ui.typingTicket or 0)+1
     NS.PrepareTarget()
+    if renderOnly == true and ui.results then RenderSearch(ui.results); return end
+    ui.preparingSearch=true
+    if not dataReady then NS.StartCatalogue() end
     local query = ui.search:GetText()
-    if NS.db.settings.searchMode ~= "npc" and query:match("%S") and (not query:match("^%d+$") or not NS.provider) then
+    if not dataReady and NS.db.settings.searchMode ~= "npc" and query:match("%S") and (not query:match("^%d+$") or not NS.provider) then
         if NS.db.settings.searchMode == "all" then NS.StartReference("item"); NS.StartReference("quest")
         else NS.StartReference(NS.db.settings.searchMode) end
     end
+    ui.preparingSearch=false
+    if NS.catalogueLoading or NS.itemLoading or NS.questLoading then
+        NS.CancelWork("search")
+        ui.waitingForData,ui.searchPending=true,false
+        ui.count:SetText("Preparing search data...")
+        return
+    end
+    ui.waitingForData=false
     local key = query .. ":" .. NS.db.settings.sort .. ":" .. tostring(NS.db.settings.sameZone)
         .. ":" .. tostring(NS.db.settings.factionOnly) .. ":" .. tostring(NS.PlayerFaction()) .. ":" .. NS.db.settings.searchMode .. ":" .. NS.db.settings.sourceFilter .. ":" .. tostring(NS.db.settings.knownOnly)
-    if renderOnly == true and ui.results and ui.completedSearchKey == key then RenderSearch(ui.results); return end
-    if ui.resultsHovered and ui.completedSearchKey==key then ui.refreshWhenUnhover=true; return end
-    if ui.searchPending and ui.pendingSearchKey == key then ui.refreshAgain = true; return end
+    if ui.searchPending and ui.pendingSearchKey == key then return end
     ui.pendingSearchKey, ui.searchPending, ui.refreshAgain = key, true, false
     ui.count:SetText("Finding closest sources…")
     if ui.completedSearchKey ~= key then
@@ -261,10 +276,10 @@ function NS.Refresh(renderOnly)
     NS.RequestFind(query, function(results)
         ui.searchPending, ui.completedSearchKey = false, key
         RenderSearch(results)
-        if ui.refreshAgain then ui.refreshAgain = false; NS.Refresh() end
+
     end, function(err)
         ui.searchPending = false
-        ui.count:SetText("Search stopped; reopen to retry.")
+        ui.count:SetText("Search stopped; click Search to retry.")
         NS.Print("Search could not finish: " .. tostring(err))
     end)
 end
@@ -433,15 +448,25 @@ function NS.BuildUI()
     ui.search = search
     NS.InstallSearchLinkHook()
     search:SetPoint("TOPLEFT", 12, -1)
-    search:SetPoint("BOTTOMRIGHT", -112, 1)
+    search:SetPoint("BOTTOMRIGHT", -212, 1)
     search:SetFontObject("GameFontHighlight")
     search:SetAutoFocus(false)
     search:SetMaxLetters(100)
-    local hint = Text(searchPanel, "Search by name, ID or item description…", "GameFontHighlight", 12, -12, 590, muted)
+    local hint = Text(searchPanel, "Search by name, ID or item description…", "GameFontHighlight", 12, -12, 510, muted)
     local modeNames = {npc = "NPCs", item = "Items", quest = "Quests", all = "All"}
     local modeButton = Button(searchPanel, modeNames[NS.db.settings.searchMode], 94, 28)
     ui.modeButton = modeButton
-    modeButton:SetPoint("RIGHT", -6, 0)
+    modeButton:SetPoint("RIGHT", -106, 0)
+    local submit = Button(searchPanel, "Search", 94, 28)
+    ui.searchButton=submit
+    submit:SetPoint("RIGHT", -6, 0)
+    submit:SetScript("OnClick", function()
+        if InCombatLockdown() then return end
+        ui.resultsHovered,ui.refreshWhenUnhover=false,false
+        NS.Refresh()
+        NS.RememberSearch(search:GetText())
+        search:ClearFocus()
+    end)
     modeButton:SetScript("OnClick", function()
         if InCombatLockdown() then return end
         NS.ChoiceMenu(ui,modeButton,{{id="all",name="All"},{id="npc",name="NPCs"},{id="item",name="Items"},{id="quest",name="Quests"}},function(entry)
@@ -460,21 +485,17 @@ function NS.BuildUI()
         if ui.vendorPanel then ui.vendorPanel:Hide() end
         if ui.toolsPanel then ui.toolsPanel:Hide() end
         NS.selected, ui.page = nil, 1
-        if userInput then
-            NS.CancelWork("search")
-            ui.searchPending,ui.refreshAgain=false,false
-            ui.typingTicket=(ui.typingTicket or 0)+1
-            local ticket=ui.typingTicket
-            NS.PrepareTarget()
-            ui.count:SetText("Waiting for typing…")
-            for _,row in ipairs(ui.rows) do row:Hide() end
-            C_Timer.After(0.12,function()
-                if ui.typingTicket==ticket and ui:IsShown() and not InCombatLockdown() then NS.Refresh() end
-            end)
-        else NS.Refresh() end
-        NS.SetStatus("Click Target & mark to search nearby. This clears your previous target.")
+        NS.CancelSearchWork()
+        ui.waitingForData,ui.searchPending,ui.refreshAgain=false,false,false
+        ui.typingTicket=(ui.typingTicket or 0)+1
+        NS.PrepareTarget()
+        ui.count:SetText("Press Enter or click Search")
+        for _,row in ipairs(ui.rows) do row:Hide() end
+        ui.empty:SetText("Enter a search, then press Enter or click Search.")
+        NS.SetStatus("Results stay fixed until you search again. Distances are measured at search time.")
     end)
     search:SetScript("OnEnterPressed", function(self)
+        ui.resultsHovered,ui.refreshWhenUnhover=false,false
         NS.Refresh()
         self:ClearFocus()
         NS.RememberSearch(self:GetText())
@@ -528,7 +549,7 @@ function NS.BuildUI()
         row:SetScript("OnLeave", function(self)
             ui.resultsHovered=false
             GameTooltip:Hide()
-            if ui.refreshWhenUnhover then ui.refreshWhenUnhover=false; NS.Refresh() end
+            ui.refreshWhenUnhover=false
         end)
         row:SetScript("OnClick", function(self)
             if InCombatLockdown() then return end
@@ -752,7 +773,7 @@ function NS.BuildUI()
         end)
     end
     ToggleSetting("showDistance", "Show estimated distances", 16, -119)
-    ToggleSetting("liveRefresh", "Refresh order while moving", 16, -168)
+    Text(settings, "Search or Enter refreshes results; movement does not.", "GameFontHighlightSmall", 16, -168, 338, muted)
     ToggleSetting("sameZone", "Current zone only", 16, -217)
     ToggleSetting("factionOnly", "My faction + neutral", 16, -260)
     ToggleSetting("fadeWhileMoving", "Fade while moving (35% opacity)", 16, -303)
@@ -813,6 +834,7 @@ function NS.BuildUI()
             NS.RefreshSettings()
             vendorPanel:Hide()
             ui.search:SetText(tostring(self.item.id))
+            NS.Refresh()
         end)
         row:SetScript("OnEnter", function(self)
             if self.item then
@@ -930,6 +952,7 @@ function NS.BuildUI()
         NS.CancelWork("transmogBrowser")
         if ui.transmog then ui.transmog.nameBox:ClearFocus(); ui.transmog.query:ClearFocus() end
         NS.CancelSearchWork()
+        ui.waitingForData=false
         NS.CancelRoutePlanning()
         ui.searchPending, ui.refreshAgain = false, false
     end)
@@ -938,13 +961,7 @@ function NS.BuildUI()
         if self.progressElapsed>=0.1 then NS.UpdateSearchProgress(self.progressElapsed); self.progressElapsed=0 end
         self.fadeElapsed=(self.fadeElapsed or 0)+elapsed
         if self.fadeElapsed>=0.1 then NS.UpdateMovementFade(self.fadeElapsed); self.fadeElapsed=0 end
-        if not NS.db.settings.liveRefresh or InCombatLockdown() or not self:IsShown() or self.searchPending
-            or ui.transmogPanel:IsShown() or settings:IsShown() or evidence:IsShown() or vendorPanel:IsShown() or ui.toolsPanel:IsShown() or ui.plannerPanel:IsShown() then return end
-        if ui.resultsHovered then return end
-        self.distanceElapsed = (self.distanceElapsed or 0) + elapsed
-        if self.distanceElapsed < 2 then return end
-        self.distanceElapsed = 0
-        if OriginKey(NS.PlayerOrigin()) ~= self.distanceOrigin then NS.Refresh() end
+
     end)
     ui:Hide()
     -- Registered outside combat. The native secure handler may hide the

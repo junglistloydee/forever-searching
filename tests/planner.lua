@@ -98,13 +98,20 @@ check(NS.db.errands[901].done,"Errands require a manual completion action")
 
 NS.ui.plannerPanel:Hide(); NS.searchHistory={}
 NS.Refresh(); drain()
-NS.HoldResultOrder(); NS.Refresh()
-check(not NS.ui.searchPending and NS.ui.refreshWhenUnhover,"Automatic refreshes wait while the pointer is over current results")
-NS.ui.resultsHovered=false; NS.ui.refreshWhenUnhover=false
+local hoverCompleted=false
 NS.ui.searchPending=true; NS.ui.pendingSearchKey=NS.ui.completedSearchKey
-NS.RunWork("search",function() coroutine.yield() end,function() error("Hovered results must not reorder") end)
+NS.RunWork("search",function() coroutine.yield() end,function() hoverCompleted=true; NS.ui.searchPending=false end)
 NS.HoldResultOrder(); drain()
-check(not NS.ui.searchPending,"Hovering cancels an unfinished automatic reorder")
+check(hoverCompleted and not NS.ui.searchPending,"Hovering does not cancel an explicitly requested search")
+local hoverRefresh=NS.Refresh
+local hoverCalls=0
+NS.Refresh=function() hoverCalls=hoverCalls+1 end
+local hoverTooltip=GameTooltip
+GameTooltip={Hide=function() end}
+NS.ui.refreshWhenUnhover=true; NS.ui.rows[1].scripts.OnLeave()
+GameTooltip=hoverTooltip
+check(hoverCalls==0,"Leaving results never starts another search")
+NS.Refresh=hoverRefresh
 NS.ui.resultsHovered=false; NS.ui.refreshWhenUnhover=false
 NS.OpenSavedSearch("npc","first-query"); drain()
 NS.ui.page=2; NS.ui.expanded={example=true}; NS.db.settings.sourceFilter="vendors"

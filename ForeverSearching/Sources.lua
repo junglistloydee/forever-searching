@@ -21,9 +21,12 @@ function NS.StartReference(kind)
             NS.itemLoading = true
             NS.RunWork("itemIndex", NS.MergeObservedItems, function()
                 NS.itemLoading, NS.itemReady = false, true
-                if NS.ui and NS.ui:IsShown() then NS.Refresh() end
+                if NS.SearchDataReady then NS.SearchDataReady() end
                 if NS.RefreshVendor then NS.RefreshVendor() end
-            end, function() NS.itemLoading = false end)
+            end, function()
+                NS.itemLoading = false
+                if NS.SearchDataReady then NS.SearchDataReady() end
+            end)
         end
         RefreshStatus(); return
     end
@@ -62,12 +65,13 @@ function NS.StartReference(kind)
         if NS.InvalidateSearch then NS.InvalidateSearch() end
         NS[kind .. "Status"] = kind == "item" and "Items ready · cached descriptions · stock/prices not live" or "Quest catalogue ready · availability not verified"
         RefreshStatus()
-        if NS.ui and NS.ui:IsShown() then NS.Refresh() end
+        if NS.SearchDataReady then NS.SearchDataReady() end
         if NS.RefreshVendor then NS.RefreshVendor() end
     end, function(err)
         NS[kind .. "Loading"] = false
         NS[kind .. "Status"] = "Could not load " .. kind .. " data. Change search mode to retry."
         NS.Print(NS[kind .. "Status"] .. " " .. tostring(err)); RefreshStatus()
+        if NS.SearchDataReady then NS.SearchDataReady() end
     end)
 end
 

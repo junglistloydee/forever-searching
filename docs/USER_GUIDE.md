@@ -1,8 +1,14 @@
 # Forever Searching
 
-A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.16.0**.
+A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.16.1**.
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
+
+## Manual search in 0.16.1
+
+Type a query and click **Search** or press **Enter**. Opening the window, typing, movement and new NPC sightings do not run searches. Results and estimated distances stay at their search-time snapshot; submit again to update them. Choosing a filter, sort or search mode explicitly runs the updated query, as do saved searches, item links and `/find query`.
+
+A submitted search waits for the required catalogues before producing results, so each database finishing its load does not restart the search. Closing the window cancels the request and pauses catalogue work; reopen and submit to resume. Progress still shows the current stage, percentage and checked count.
 
 ## Detective mode, entrance guidance and discrepancy reviews in 0.16.0
 
@@ -95,7 +101,7 @@ Opening the vendor, selecting a profile, paging, closing the picker, and collect
 
 ## Faster search in 0.12.1
 
-Player typing now waits **120 ms after the last keystroke** before starting a search. Enter submits immediately; programmatic searches, source links and filter changes remain immediate. New input cancels obsolete search work, and closing the window invalidates pending typing timers.
+As of 0.16.1, typing waits for **Search** or **Enter** instead of using the earlier 120 ms debounce. Explicit source links and filter changes remain immediate. New input cancels obsolete search work; closing pauses unfinished catalogue work.
 
 Combined searches reuse each NPC's nearest-location calculation within that query, rather than repeating it for every matching item and quest at the same NPC. New queries still read the player's position and recompute distances. Broad item searches build one temporary lookup for observed vendor stock instead of repeatedly scanning every saved merchant. Narrow searches retain direct lookups. These snapshots are per query, so replaced or removed inventories are not kept across searches.
 
@@ -354,7 +360,7 @@ Open **Settings** at the top of the dialog to change:
 
 - **Sort:** closest to furthest (default), or NPC name.
 - **Show estimated distances:** hide or show distance labels without changing the chosen sort.
-- **Refresh order while moving:** refresh when your map position changes, checked every two seconds while the catalogue is visible outside combat. It pauses while any evidence, settings, vendor or personal-tools panel is open.
+- **Manual refresh:** click Search or press Enter to update distances and result order. Movement never starts a search; the old movement-refresh preference is ignored.
 - **Current zone only:** restrict locations to the player's current map. This can hide all results if the player's map position is unavailable.
 - **My faction + neutral:** exclude known opposing-faction NPC sources; uncheck to search all factions.
 - **Remember NPC sightings:** turn off future recording without deleting existing sightings or disabling the database.

@@ -108,5 +108,7 @@ NS.CancelWork("catalogue"); NS.CancelWork("itemIndex"); NS.CancelWork("questInde
 NS.catalogueStarted,NS.catalogueLoading=savedStarted,savedLoading
 NS.itemLoading,NS.questLoading=savedItemLoading,savedQuestLoading
 NS.OpenSearch(); drain()
-check(NS.ui.completedSearchKey:find("closed-window-search",1,true) and not NS.ui.searchPending,"Reopening runs the pending query normally")
+check(not NS.ui.searchPending and not NS.SearchActivity(),"Reopening waits for an explicit search")
+NS.ui.searchButton.scripts.OnClick(); drain()
+check(NS.ui.completedSearchKey:find("closed-window-search",1,true) and not NS.ui.searchPending,"Search button runs the query after reopening")
 NS.Close()

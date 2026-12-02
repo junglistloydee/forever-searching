@@ -60,7 +60,7 @@ function NS.ObserveMerchant()
         if countVendors > 200 then NS.db.vendorStock[oldestID] = nil end
         NS.RunWork("observedIndex", NS.MergeObservedItems, function()
             if NS.RefreshVendor then NS.RefreshVendor() end
-            if NS.ui and NS.ui:IsShown() then NS.Refresh() end
+            if NS.SearchDataReady then NS.SearchDataReady() end
         end)
     end, function(err) NS.Print("Could not record this vendor: " .. tostring(err)) end)
 end

@@ -169,12 +169,12 @@ function NS.StartCatalogue()
         return areaMaps, npcIDs
     end)
     if not setupOK then
-        NS.catalogueStatus = "QuestieDB could not be read. Reopen this window to retry; see chat for details."
+        NS.catalogueStatus = "QuestieDB could not be read. Click Search to retry; see chat for details."
         NS.Print(NS.catalogueStatus .. " " .. tostring(maps))
         return
     end
     if #ids == 0 then
-        NS.catalogueStatus = "QuestieDB's Forever NPC list is empty. Reopen to retry, or update QuestieDB."
+        NS.catalogueStatus = "QuestieDB's Forever NPC list is empty. Click Search to retry, or update QuestieDB."
         return
     end
     NS.catalogueStarted = true
@@ -204,13 +204,14 @@ function NS.StartCatalogue()
         if NS.InvalidateSearch then NS.InvalidateSearch() end
         NS.catalogueStatus = string.format("QuestieDB: %d NPCs · catalogue ready%s", count,
             db.readMode == "source" and " · SOURCE MODE" or "")
-        if NS.Refresh and (not NS.ui or NS.ui:IsShown()) then NS.Refresh() end
+        if NS.SearchDataReady then NS.SearchDataReady() end
     end, function(err)
             NS.catalogueLoading = false
             NS.catalogueStarted = nil
-            NS.catalogueStatus = "QuestieDB import stopped. Reopen to retry; see chat for details."
+            NS.catalogueStatus = "QuestieDB import stopped. Click Search to retry; see chat for details."
             NS.Print(NS.catalogueStatus .. " " .. tostring(err))
             if NS.ui then NS.ui.provider:SetText(NS.SearchStatus()) end
+            if NS.SearchDataReady then NS.SearchDataReady() end
     end)
 end
 

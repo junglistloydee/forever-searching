@@ -378,11 +378,11 @@ check(NS.ui:IsShown(), "Open dialog")
 check(NS.db.settings.searchMode == "all", "Opening the window defaults to All")
 NS.db.settings.searchMode = "npc"
 NS.RefreshSettings()
-NS.ui.search:SetText("Test Vendor")
+NS.ui.search:SetText("Test Vendor"); NS.Refresh()
 check(NS.ui.target.attributes.macrotext:find("Test Vendor", 1, true) ~= nil, "Prepare secure action from search")
-NS.ui.search:SetText("A\n/run bad()")
+NS.ui.search:SetText("A\n/run bad(); NS.Refresh()")
 check(NS.ui.target.attributes.type == nil and NS.ui.target.attributes.macrotext == nil, "Unsafe search removes old action")
-NS.ui.search:SetText("vendor")
+NS.ui.search:SetText("vendor"); NS.Refresh()
 NS.ui.rows[1].scripts.OnClick(NS.ui.rows[1])
 check(NS.selected.id == 54 and NS.ui.targetName == "Test Vendor", "Row selection prepares exact localized name")
 NS.ShowInvestigation()
@@ -410,7 +410,7 @@ NS.OpenSearch(); drain()
 NS.ui.evidenceBack.scripts.OnClick()
 check(not NS.ui.evidencePanel:IsShown(), "Return to catalogue after combat")
 NS.ShowInvestigation()
-NS.ui.search:SetText("Test Guard")
+NS.ui.search:SetText("Test Guard"); NS.Refresh()
 check(not NS.ui.evidencePanel:IsShown(), "Changing search dismisses previous NPC's evidence")
 NS.Toggle()
 check(not NS.ui:IsShown(), "Close after combat")
@@ -508,13 +508,13 @@ local actualRefresh, refreshCalls = NS.Refresh, 0
 NS.Refresh = function() refreshCalls = refreshCalls + 1 end
 NS.ui.distanceOrigin = "changed"
 NS.ui.scripts.OnUpdate(NS.ui, 2)
-check(refreshCalls == 1, "Refresh distance order after movement")
+check(refreshCalls == 0, "Movement never refreshes search results")
 NS.db.settings.liveRefresh = false
 NS.ui.scripts.OnUpdate(NS.ui, 2)
-check(refreshCalls == 1, "Allow movement refresh to be disabled")
+check(refreshCalls == 0, "Legacy movement preference cannot trigger a refresh")
 NS.db.settings.liveRefresh, combat = true, true
 NS.ui.scripts.OnUpdate(NS.ui, 2)
-check(refreshCalls == 1, "No movement-driven refresh in combat")
+check(refreshCalls == 0, "No movement-driven refresh in combat")
 combat, NS.Refresh, clockTime = false, actualRefresh, 100
 NS.Toggle()
 
@@ -631,7 +631,7 @@ NS.db.settings.searchMode = "item"
 -- Exercise the original flat-row targeting path separately from grouping below.
 NS.db.settings.groupedResults = false
 NS.RefreshSettings()
-NS.ui:Show(); NS.ui.search:SetText("Roasted Meat"); drain()
+NS.ui:Show(); NS.ui.search:SetText("Roasted Meat"); NS.Refresh(); drain()
 check(#NS.ui.results == 3 and NS.ui.modeButton.label:GetText() == "Items", "Display item source results in Items mode")
 local vendorRow
 for i, source in ipairs(NS.ui.results) do if source.npcID == 701 then vendorRow = NS.ui.rows[i] end end
@@ -646,9 +646,9 @@ check(not NS.db.settings.factionOnly and #NS.ui.results == 4, "Main-window facti
 NS.ui.factionToggle:SetChecked(true); NS.ui.factionToggle.scripts.OnClick(NS.ui.factionToggle); drain()
 NS.ui.modeButton.scripts.OnClick()
 NS.ui.choiceMenu.rows[4].scripts.OnClick()
-NS.ui.search:SetText("Meat Delivery"); drain()
+NS.ui.search:SetText("Meat Delivery"); NS.Refresh(); drain()
 check(NS.db.settings.searchMode == "quest" and #NS.ui.results > 3, "Cycle to Quests and show NPC/item links")
-NS.ui.search:SetText("Hidden Reward"); drain()
+NS.ui.search:SetText("Hidden Reward"); NS.Refresh(); drain()
 NS.ui.rows[1].scripts.OnClick(NS.ui.rows[1]); drain()
 check(NS.ui.target.attributes.type == nil, "Reference-only quest rows never prepare an NPC targeting macro")
 combat = true
@@ -717,12 +717,12 @@ for _, result in ipairs(browseAll) do onlyNPCs = onlyNPCs and not result.context
 check(onlyNPCs, "Empty All browse does not expand every item/quest relationship")
 NS.db.settings.searchMode = "quest"
 NS.RefreshSettings()
-NS.ui.modeButton.scripts.OnClick(); NS.ui.choiceMenu.rows[1].scripts.OnClick(); NS.ui.search:SetText("meat"); drain()
+NS.ui.modeButton.scripts.OnClick(); NS.ui.choiceMenu.rows[1].scripts.OnClick(); NS.ui.search:SetText("meat"); NS.Refresh(); drain()
 check(NS.ui.modeButton.label:GetText() == "All" and #NS.ui.results > 3, "Cycle to All and render combined results")
 for _, row in ipairs(NS.ui.rows) do
     if row.record then check(row.role:GetText():match("^NPC ·") or row.role:GetText():match("^Item ·") or row.role:GetText():match("^Quest ·"), "Label result types in All mode") end
 end
-NS.ui.search:SetText("food that restores health"); drain()
+NS.ui.search:SetText("food that restores health"); NS.Refresh(); drain()
 check(NS.ui.results[1].itemID == 1001, "Description searches work through the All-mode UI")
 C_Item, C_TooltipInfo = nil, nil
 
@@ -754,7 +754,7 @@ combat = false
 NS.OpenSearch(); drain()
 NS.db.settings.groupedResults = true
 NS.db.settings.sourceFilter, NS.db.settings.knownOnly = "all", false
-NS.ui.search:SetText("Roasted Meat"); drain()
+NS.ui.search:SetText("Roasted Meat"); NS.Refresh(); drain()
 check(#NS.ui.displayRows == 1 and NS.ui.displayRows[1].isGroup, "Collapse one item into one result across all its sources")
 local group = NS.ui.displayRows[1]
 check(group.entityID == 1001 and group.sections.vendors and group.sections.drops and group.sections.quests,
@@ -811,7 +811,7 @@ check(#NS.ui.results == 1 and NS.ui.results[1].questID == 2001, "Rewards filter 
 NS.db.settings.sourceFilter = "givers"; NS.Refresh(); drain()
 check(#NS.ui.results >= 1 and NS.SourceCategory(NS.ui.results[1]) == "givers", "Giver filter finds related quest givers")
 NS.db.settings.sourceFilter, NS.db.settings.knownOnly = "all", true
-NS.ui.search:SetText("Unknown Item"); drain()
+NS.ui.search:SetText("Unknown Item"); NS.Refresh(); drain()
 check(#NS.ui.results == 0 and NS.ui.empty:GetText():find("excluded", 1, true), "Known-location filter explains discarded reference-only matches")
 NS.db.settings.knownOnly = false
 local kept = NS.FilterResults({{id=1, purpose="Vendor, Quest giver"}}, {[1]={rank=3}})
@@ -990,7 +990,7 @@ NS.items, NS.quests, NS.vendorItems = originalItems, originalQuests, originalVen
 NS.itemReady, NS.questReady, UnitFactionGroup = nil, nil, nil
 NS.ResetSettings()
 NS.ui:Hide()
-NS.ui.search:SetText(""); drain()
+NS.ui.search:SetText(""); NS.Refresh(); drain()
 NS.db.settings.searchMode = "npc"
 NS.OpenSearch(); drain()
 check(NS.db.settings.searchMode == "all", "Reopening resets previously saved NPC mode to All")

@@ -14,8 +14,7 @@ function NS.OpenSearch()
     if NS.ShowSearchPage then NS.ShowSearchPage() end
     NS.ui.evidencePanel:Hide(); NS.ui.settingsPanel:Hide(); NS.ui.vendorPanel:Hide()
     if NS.ui.toolsPanel then NS.ui.toolsPanel:Hide() end
-    NS.StartCatalogue()
-    NS.Refresh()
+    NS.ui.count:SetText("Press Enter or click Search")
     NS.ui.search:SetFocus()
     NS.ui.search:HighlightText()
 end
@@ -94,7 +93,7 @@ function NS.Observe(unit, purpose)
         if record.seen < oldestTime then oldestID, oldestTime = key, record.seen end
     end
     if count > 2000 then NS.db.sightings[oldestID] = nil end
-    if NS.Refresh and NS.ui and NS.ui:IsShown() then NS.Refresh() end
+    -- New sightings are included on the next explicit search.
 end
 
 function NS.Pin(record, evidence, route)
