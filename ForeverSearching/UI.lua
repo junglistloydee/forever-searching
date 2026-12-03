@@ -813,6 +813,15 @@ function NS.BuildUI()
         NS.ResetSettings()
         Changed()
     end)
+    local clearCache = Button(settings, "Clear search cache", 180, 30)
+    ui.clearSearchCache=clearCache
+    clearCache:SetPoint("TOPLEFT", 174, -350)
+    clearCache:SetScript("OnClick", function()
+        if NS.ClearSearchIndexCache() then
+            ui.count:SetText("Cache cleared - click Search to rebuild")
+            NS.SetStatus("Only this addon's search cache was cleared. Saved sets, favourites and game settings are unchanged.")
+        end
+    end)
     Text(settings, "Changes save automatically. Use /find if the minimap button is hidden.", "GameFontHighlightSmall", 18, -404, 696, muted)
     settings:Hide()
 

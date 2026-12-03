@@ -1137,6 +1137,7 @@ assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "planner.l
 check(bindingWrites == 0, "All search, reset, combat, Escape and command paths leave binding profiles untouched")
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "investigation.lua"))))(NS,check,drain,function(value) combat=value end)
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "index-performance.lua"))))(NS,check,drain,function(event,id) eventFrame.handler(nil,event,id) end)
+assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "persistent-index.lua"))))(NS,check,drain,runtimeRoot)
 check(bindingWrites == 0,"Investigation and entrance guidance leave keybindings untouched")
 check(gameSettingsWrites == 0, "All lifecycle, search, reset, settings and malformed-data paths leave global WoW settings untouched")
 print(string.format("PASS: %d checks", tests))
