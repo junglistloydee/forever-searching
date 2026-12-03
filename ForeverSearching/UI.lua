@@ -954,12 +954,14 @@ function NS.BuildUI()
     launcher:SetScript("OnLeave", function() GameTooltip:Hide() end)
     NS.BuildTransmogUI(ui, Text, Button, Panel, Inset)
     NS.BuildPlannerUI(ui,Text,Button,Panel)
+    NS.BuildFarmingUI(ui,Text,Button,Panel)
     NS.BuildWowheadUI(ui, Text, Button, Panel)
     ui:SetScript("OnHide", function()
         if ui.plannerBox then ui.plannerBox:ClearFocus() end
         if ui.plannerPanel and not InCombatLockdown() then ui.plannerPanel:Hide() end
         NS.CancelWork("planner")
         NS.CancelWork("requirements")
+        if ui.farming then ui.farming.cancel(); ui.farming.name:ClearFocus(); ui.farming.query:ClearFocus(); ui.farming.map:ClearFocus() end
         ui.resultsHovered=false
         ui.refreshWhenUnhover=false
         if ui.choiceMenu and not InCombatLockdown() then ui.choiceMenu:Hide() end

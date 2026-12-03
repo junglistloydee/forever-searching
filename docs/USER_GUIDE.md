@@ -1,8 +1,24 @@
 # Forever Searching
 
-A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.16.3**.
+A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.17.0**.
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
+
+## Farming routes in 0.17.0
+
+Open `/find` and choose the third right-side tab (pickaxe). **Mining / Herbs** switches the material category on an empty draft; create a new route to change category after adding points. Enter part of a common material's localized name, or an exact item ID for additional materials. Leave the material blank to check the starter material list. Leave **Map ID** blank for your current map, or enter a specific native UI map ID. Click **Find nodes**; typing and movement never start a scan. Progress shows checked object names and a percentage, and closing the window, switching tabs or entering combat cancels the worker.
+
+The standalone Forever QuestieDB remains optional for manual and imported routes. Discovery uses public `Item.GetAll(id, {name, objectDrops})` and `Object` name/spawn fields, plus QuestieDB's Forever area-to-map mapping. It does not preload every item or NPC catalogue. Database-linked world objects may include containers, not only gathering nodes: the object schema does not expose a profession classification. Exact herb-name matches and English vein/deposit/lode matches are labelled **unverified**. Missing loot links, localization differences and missing Forever data can limit coverage. Unknown data never produces invented coordinates. Phased, invalid, unmapped and zero-pair sentinel spawns are excluded. No skill, yield, respawn time or live node availability is promised. Provider schema references: [Object fields](https://github.com/Questie/QuestieDB/blob/master/src/meta/objectMeta.lua), [public API](https://github.com/Questie/QuestieDB/blob/master/docs/api.md).
+
+Click a result to add a checkpoint, or use **Add shown map** to add the search's locations up to the route limit. **Add my position** records a manual checkpoint, not proof of gathering. A route stays on one map. Nearby duplicate coordinates are merged at 0.01% map precision. Select a checkpoint to move it up/down or remove it. **Order nearby** creates a nearest-next order from your current map position; **Reverse** reverses the draft. Ordering uses map distance, not terrain, caves, pathfinding or walking time.
+
+Name the draft and click **Save route**. **Routes / sharing > Saved routes** loads, starts, exports or deletes a route; deletion requires a second click on the selected route. **New route** starts an empty draft. Loading or creating a draft replaces the current unsaved draft, so save changes you want to keep first. Saved route edits do not modify an already running navigation snapshot.
+
+**Start / restart** places the first waypoint and uses the existing arrow. **Next spot** advances manually; loop routes wrap after their last point, while one-way routes stop. Toggle loop/one-way through **Routes / sharing**. **Stop** dismisses the arrow without clearing the shared native map pin. Starting another navigation destination ends farming navigation. Gathering, movement and purchases remain manual; gathering tracking preferences, game settings and keybindings are never changed.
+
+**Export draft** produces plain FSF1 text. **Import route** requires **Preview**, then **Save import** for that unchanged text. Imports are labelled unverified, deduplicated and saved without overwriting another named route. This version supports Forever Searching FSF1 only, not GatherMate or Routes addon exports. Limits: 30 saved routes, 100 points per route, 48-byte names, 16,000 import characters, and 1,000 displayed discovery locations. All saved data is inside `ForeverSearchingDB.farmingRoutes`.
+
+Before release use, verify the live-client layout, object coverage, and a real gathering loop. Automated tests cover the provider adapter, route validation, ordering, imports, cancellation, combat, waypoint ownership and settings/keybind safety; they cannot establish live Forever spawn accuracy.
 
 ## Saved search indexes in 0.16.3
 

@@ -4,11 +4,12 @@ A free addon for WoW Forever that brings NPC, item and quest search, vendor disc
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
 
-**Status:** Public beta · **Version:** 0.16.3 · **Interface:** 16001
+**Status:** Public beta · **Version:** 0.17.0 · **Interface:** 16001
 
 ## Features
 
 - Search NPCs, items and quests together, including item descriptions and related sources. Click **Search** or press **Enter**; typing and movement do not rerun searches.
+- Use the **Farming** tab for mining/herb source locations, editable saved loops, manual arrow guidance and previewed FSF1 route sharing.
 - Reuse saved search indexes after login; unchanged entries are retained and changed/new/removed entries are updated.
 - Find nearby locations, filter by your faction plus neutral, and save favourites.
 - Browse vendor stock where data is available and build a shopping list with nearby vendor stops.

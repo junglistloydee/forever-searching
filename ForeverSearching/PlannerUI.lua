@@ -216,5 +216,6 @@ function NS.BuildPlannerUI(ui,Text,Button,Panel)
     end
     ui.plannerBox,ui.plannerRows,ui.plannerActions,ui.plannerStatus=box,rows,buttons,status
     NS.BuildInvestigationTools(ui,Show,Async,status,box)
+    NS.BuildFarmingTools(ui,Show,status,box)
     panel:Hide()
 end

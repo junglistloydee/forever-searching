@@ -5,6 +5,7 @@ function NS.InitPersonal()
         if type(NS.db[key]) ~= "table" then NS.db[key] = {} end
     end
     if NS.InitPlanner then NS.InitPlanner() end
+    if NS.Farming then NS.Farming.Init() end
 end
 
 function NS.EntityInfo(record)

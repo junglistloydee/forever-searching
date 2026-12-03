@@ -37,7 +37,7 @@ function NS.CancelSearchWork()
 end
 
 local searchJobs={{"catalogue", "Loading NPCs"}, {"itemIndex", "Loading items"},
-    {"questIndex", "Loading quests"}, {"search", "Finding closest sources"}}
+    {"questIndex", "Loading quests"}, {"search", "Finding closest sources"}, {"farming", "Finding gathering locations"}}
 function NS.HasSearchWork()
     for _,entry in ipairs(searchJobs) do
         local job=jobs[entry[1]]
