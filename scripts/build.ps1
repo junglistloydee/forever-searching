@@ -7,7 +7,7 @@ New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 $versionMatch = Select-String -LiteralPath (Join-Path $addonRoot 'ForeverSearching.toc') -Pattern '^## Version: (.+)$'
 $version = $versionMatch.Matches[0].Groups[1].Value.Trim()
 $outputPath = Join-Path $outputDirectory "ForeverSearching-$version.zip"
-$files = @('ForeverSearching.toc', 'ForeverSearching_Camelot.toc', 'Work.lua', 'SearchIndex.lua', 'Planner.lua', 'PlannerUI.lua', 'Investigation.lua', 'InvestigationUI.lua', 'Farming.lua', 'FarmingUI.lua', 'Controls.lua', 'Data.lua', 'Evidence.lua', 'Distance.lua', 'Settings.lua', 'ItemText.lua', 'Sources.lua', 'Personal.lua', 'Results.lua', 'QuestDetails.lua', 'Merchants.lua', 'Transmog.lua', 'VendorProfiles.lua', 'Links.lua', 'Navigation.lua', 'ShoppingRoute.lua', 'Core.lua', 'ToolsUI.lua', 'TransmogUI.lua', 'UI.lua', 'README.md', 'LICENSE', 'docs/USER_GUIDE.md')
+$files = @('ForeverSearching.toc', 'ForeverSearching_Camelot.toc', 'Work.lua', 'SearchIndex.lua', 'Planner.lua', 'PlannerUI.lua', 'Investigation.lua', 'InvestigationUI.lua', 'Farming.lua', 'FarmingMap.lua', 'FarmingUI.lua', 'Controls.lua', 'Data.lua', 'Evidence.lua', 'Distance.lua', 'Settings.lua', 'ItemText.lua', 'Sources.lua', 'Personal.lua', 'Results.lua', 'QuestDetails.lua', 'Merchants.lua', 'Transmog.lua', 'VendorProfiles.lua', 'Links.lua', 'Navigation.lua', 'ShoppingRoute.lua', 'Core.lua', 'ToolsUI.lua', 'TransmogUI.lua', 'UI.lua', 'README.md', 'LICENSE', 'docs/USER_GUIDE.md')
 # Refuse to package a return of the APIs involved in the binding incident,
 # global game-settings writes, or executable data loaders.
 if (Test-Path -LiteralPath (Join-Path $addonRoot 'Bindings.xml')) { throw 'Bindings.xml must not be shipped' }

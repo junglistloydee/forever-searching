@@ -48,6 +48,7 @@ function NS.StopNavigation()
     NS.entranceGuidance=nil
     NS.farmingRoute=nil
     if NS.navigationFrame then NS.navigationFrame:Hide() end
+    if NS.FarmingMap then NS.FarmingMap.Refresh(true) end
     -- Dismissing our arrow deliberately leaves the shared map pin alone.
 end
 
@@ -56,6 +57,7 @@ function NS.StartNavigation(location,record)
     NS.navigation={mapID=location.mapID,x=location.x,y=location.y,
         name=NS.CleanName(record and record.name) or "Recorded location",world=World(location)}
     if NS.ui then NS.BuildNavigation(); NS.UpdateNavigation() end
+    if NS.FarmingMap then NS.FarmingMap.Refresh(true) end
 end
 
 function NS.UpdateNavigation()

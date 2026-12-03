@@ -71,7 +71,7 @@ assert(loadfile(runtimeRoot .. "Distance.lua"))("ForeverSearching", NS)
 assert(loadfile(runtimeRoot .. "Settings.lua"))("ForeverSearching", NS)
 assert(loadfile(runtimeRoot .. "ItemText.lua"))("ForeverSearching", NS)
 assert(loadfile(runtimeRoot .. "Sources.lua"))("ForeverSearching", NS)
-for _, file in ipairs({"SearchIndex.lua", "Planner.lua", "PlannerUI.lua", "Investigation.lua", "InvestigationUI.lua", "Farming.lua", "FarmingUI.lua", "Controls.lua", "Personal.lua", "Results.lua", "QuestDetails.lua", "Merchants.lua", "ToolsUI.lua", "Transmog.lua", "VendorProfiles.lua", "Links.lua", "Navigation.lua", "ShoppingRoute.lua", "TransmogUI.lua"}) do assert(loadfile(runtimeRoot .. file))("ForeverSearching", NS) end
+for _, file in ipairs({"SearchIndex.lua", "Planner.lua", "PlannerUI.lua", "Investigation.lua", "InvestigationUI.lua", "Farming.lua", "FarmingMap.lua", "FarmingUI.lua", "Controls.lua", "Personal.lua", "Results.lua", "QuestDetails.lua", "Merchants.lua", "ToolsUI.lua", "Transmog.lua", "VendorProfiles.lua", "Links.lua", "Navigation.lua", "ShoppingRoute.lua", "TransmogUI.lua"}) do assert(loadfile(runtimeRoot .. file))("ForeverSearching", NS) end
 assert(loadfile(runtimeRoot .. "Core.lua"))("ForeverSearching", NS)
 eventFrame.handler(nil, "ADDON_LOADED", "ForeverSearching")
 check(NS.db.marker == 8, "Default marker is skull")
@@ -1139,6 +1139,7 @@ assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "investiga
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "index-performance.lua"))))(NS,check,drain,function(event,id) eventFrame.handler(nil,event,id) end)
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "persistent-index.lua"))))(NS,check,drain,runtimeRoot)
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "farming.lua"))))(NS,check,drain,function(value) combat=value end,function(event) eventFrame.handler(nil,event) end)
+assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "farming-map.lua"))))(NS,check,drain,function(value) combat=value end,function(event) eventFrame.handler(nil,event) end)
 check(bindingWrites == 0,"Investigation and entrance guidance leave keybindings untouched")
 check(gameSettingsWrites == 0, "All lifecycle, search, reset, settings and malformed-data paths leave global WoW settings untouched")
 print(string.format("PASS: %d checks", tests))

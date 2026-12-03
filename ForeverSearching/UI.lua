@@ -1001,7 +1001,7 @@ function NS.BuildUI()
         combatHider:SetFrameRef("vendorSets",NS.vendorProfiles.panel)
         combatHider:SetFrameRef("vendorSetsButton",NS.vendorProfiles.button)
     end
-    combatHider:SetAttribute("_onstate-searchcombat", "if newstate == '1' then self:GetFrameRef('window'):Hide(); self:GetFrameRef('navigation'):Hide(); local sets=self:GetFrameRef('vendorSets'); if sets then sets:Hide() end; local button=self:GetFrameRef('vendorSetsButton'); if button then button:Hide() end end")
+    combatHider:SetAttribute("_onstate-searchcombat", "if newstate == '1' then self:GetFrameRef('window'):Hide(); self:GetFrameRef('navigation'):Hide(); local sets=self:GetFrameRef('vendorSets'); if sets then sets:Hide() end; local button=self:GetFrameRef('vendorSetsButton'); if button then button:Hide() end; local farm=self:GetFrameRef('farmingMap'); if farm then farm:Hide() end end")
     RegisterStateDriver(combatHider, "searchcombat", "[combat] 1; 0")
     NS.UpdateEscapeRegistration()
     NS.ApplySettings()

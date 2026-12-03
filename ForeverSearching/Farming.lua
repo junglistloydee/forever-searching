@@ -93,7 +93,8 @@ function F.Start(route)
     for _,p in ipairs(copy.points) do if not NS.CanNavigate(p) then return nil,"A checkpoint cannot be mapped. Nothing was started." end end
     NS.StopNavigation(); NS.farmingRoute={route=copy,index=0}
     local ok,message=F.Advance()
-    if not ok then NS.farmingRoute=nil end
+    if not ok then NS.farmingRoute=nil
+    elseif NS.FarmingMap then NS.FarmingMap.Started() end
     return ok,message
 end
 local function Hex(s) return (s:gsub(".",function(c) return string.format("%02x",c:byte()) end)) end

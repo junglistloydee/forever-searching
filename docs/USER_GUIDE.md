@@ -1,8 +1,18 @@
 # Forever Searching
 
-A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.17.0**.
+A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.17.1**.
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
+
+## Farming map overlay in 0.17.1
+
+Starting a farming route automatically shows its full path when you open the **world map for that route's zone**. Numbered checkpoints show the visit order; gold lines connect them. A loop with three or more points closes back to the start. The first point is blue when not current, and the current destination and incoming segment are green. Two-point loops use one shared line rather than drawing the same segment twice.
+
+Use **Farming > Routes / sharing > Preview draft on map** to preview a snapshot of the current draft without placing a waypoint or starting navigation. An active route takes precedence over a draft preview. Preview again after editing the draft. **Hide map overlay** removes only this addon's drawing and leaves arrow navigation unchanged. Starting/restarting a route shows its map overlay again. Stopping navigation removes the active route drawing; an explicitly requested draft preview can remain until hidden.
+
+The overlay uses the native world-map canvas and follows its panning, zoom and resizing. It does not change the selected map, open the map automatically, adjust zoom, replace map scripts, remove other addons' pins or change settings/keybinds. Select the route's zone yourself; the overlay hides on other maps rather than guessing a projection onto continents or different floors. Its frames do not intercept map clicks. The existing waypoint/arrow continues to work independently.
+
+Combat securely hides the overlay; after combat it rechecks the displayed map before drawing. Rendering is pooled, capped at the route's 100-point limit, and redrawn only when the route, checkpoint, map dimensions or zoom changes. No continuous map polling runs while the native map is closed or no overlay is requested. A compatible native `WorldMapFrame:GetCanvas()` is required; live Forever layout, clipping and zoom behaviour still need in-game verification. Lines are straight connections between possible locations, not terrain-aware paths or live node tracking.
 
 ## Farming routes in 0.17.0
 
