@@ -201,7 +201,7 @@ function NS.StartCatalogue()
             end
     end, function()
         NS.catalogueLoading = false
-        if NS.InvalidateSearch then NS.InvalidateSearch() end
+        if NS.InvalidateSearch then NS.InvalidateSearch(NS.records) end
         NS.catalogueStatus = string.format("QuestieDB: %d NPCs · catalogue ready%s", count,
             db.readMode == "source" and " · SOURCE MODE" or "")
         if NS.SearchDataReady then NS.SearchDataReady() end

@@ -14,7 +14,8 @@ function NS.UpdateSearchProgress(elapsed)
     local progress = ui.searchProgress
     local stage, checked, total, job = NS.SearchActivity()
     local active = stage ~= nil and ui:IsShown() and not ui.transmogPanel:IsShown()
-    progress:SetShown(active); ui.status:SetShown(not active)
+    if progress:IsShown()~=active then progress:SetShown(active) end
+    if ui.status:IsShown()==active then ui.status:SetShown(not active) end
     if not active then progress.elapsed=0; return end
     if job=="search" then
         local all=NS.db.settings.searchMode=="all"
@@ -25,17 +26,24 @@ function NS.UpdateSearchProgress(elapsed)
         stage=string.format("Stage %d/%d - %s",step,all and 7 or 5,stage)
     end
     progress.elapsed = (progress.elapsed or 0) + (elapsed or 0)
-    progress.pulse:ClearAllPoints()
+    local label
     if total and total > 0 then
         local fraction=math.max(0,math.min(1,checked/total))
-        progress.pulse:SetPoint("TOPLEFT",4,-3)
-        progress.pulse:SetWidth(math.max(1,724*fraction))
-        progress.label:SetText(string.format("%s: %d / %d checked (%d%%)",stage,checked,total,math.floor(fraction*100)))
+        local width=math.max(1,724*fraction)
+        if progress.lastWidth~=width or progress.indeterminate then
+            progress.pulse:ClearAllPoints(); progress.pulse:SetPoint("TOPLEFT",4,-3)
+            progress.pulse:SetWidth(width); progress.lastWidth=width
+        end
+        progress.indeterminate=false
+        label=string.format("%s: %d / %d checked (%d%%)",stage,checked,total,math.floor(fraction*100))
     else
         local offset = (1-math.cos(progress.elapsed*2.5))*0.5*584
+        progress.pulse:ClearAllPoints()
         progress.pulse:SetWidth(140); progress.pulse:SetPoint("TOPLEFT",4+offset,-3)
-        progress.label:SetText(stage .. ": preparing...")
+        progress.indeterminate=true
+        label=stage .. ": preparing..."
     end
+    if progress.label:GetText()~=label then progress.label:SetText(label) end
 end
 function NS.InstallSearchLinkHook()
     if NS.searchLinkHookInstalled or type(hooksecurefunc) ~= "function" then return end
@@ -958,7 +966,10 @@ function NS.BuildUI()
     end)
     ui:SetScript("OnUpdate", function(self, elapsed)
         self.progressElapsed=(self.progressElapsed or 0)+elapsed
-        if self.progressElapsed>=0.1 then NS.UpdateSearchProgress(self.progressElapsed); self.progressElapsed=0 end
+        if self.progressElapsed>=0.1 then
+            if NS.HasSearchWork() or self.searchProgress:IsShown() then NS.UpdateSearchProgress(self.progressElapsed) end
+            self.progressElapsed=0
+        end
         self.fadeElapsed=(self.fadeElapsed or 0)+elapsed
         if self.fadeElapsed>=0.1 then NS.UpdateMovementFade(self.fadeElapsed); self.fadeElapsed=0 end
 

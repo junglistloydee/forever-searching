@@ -66,12 +66,14 @@ function NS.ObserveMerchant()
 end
 
 function NS.MergeObservedItems()
-    if NS.InvalidateSearch then NS.InvalidateSearch() end
     for npcID, vendor in pairs(NS.db.vendorStock) do
         NS.vendorItems[npcID] = NS.vendorItems[npcID] or {}
         for itemID, item in pairs(vendor.items) do
             NS.vendorItems[npcID][itemID] = true
-            if not NS.items[itemID] then NS.items[itemID] = {id = itemID, name = item.name, vendors = {}} end
+            if not NS.items[itemID] then
+                NS.items[itemID] = {id = itemID, name = item.name, vendors = {}}
+                if NS.InvalidateSearch then NS.InvalidateSearch(NS.items,itemID) end
+            end
             NS.WorkYield()
         end
     end

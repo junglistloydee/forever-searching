@@ -33,6 +33,7 @@ end
 function NS.UpdateMovementFade(elapsed, instant)
     local ui=NS.ui
     if not ui or InCombatLockdown() then return end
+    if not NS.db.settings.fadeWhileMoving and (ui.movementAlpha or 1)==1 then return end
     local moving=NS.playerMoving==true
     if type(GetUnitSpeed)=="function" then
         local ok,speed=pcall(GetUnitSpeed,"player")

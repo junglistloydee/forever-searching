@@ -62,7 +62,7 @@ function NS.StartReference(kind)
         if kind == "item" then NS.MergeObservedItems() end
     end, function()
         NS[kind .. "Loading"], NS[kind .. "Ready"] = false, true
-        if NS.InvalidateSearch then NS.InvalidateSearch() end
+        if NS.InvalidateSearch then NS.InvalidateSearch(kind == "item" and NS.items or NS.quests) end
         NS[kind .. "Status"] = kind == "item" and "Items ready · cached descriptions · stock/prices not live" or "Quest catalogue ready · availability not verified"
         RefreshStatus()
         if NS.SearchDataReady then NS.SearchDataReady() end
@@ -78,7 +78,7 @@ end
 local function NPC(id)
     if NS.records[id] then return NS.records[id] end
     local record = NS.provider and NS.NPCRecord(id, NS.provider.GetAll(id, NS.NPCFields))
-    if record then NS.records[id] = record; if NS.InvalidateSearch then NS.InvalidateSearch() end end
+    if record then NS.records[id] = record; if NS.InvalidateSearch then NS.InvalidateSearch(NS.records,id) end end
     if record then return record end
     if NS.db.sightings[id] then return NS.db.sightings[id] end
     local vendor = NS.db.vendorStock[id]
@@ -92,13 +92,14 @@ local function Item(id)
     if not entity then return entry end
     local values = entity.GetAll(id, {"name", "vendors", "npcDrops", "questRewards", "relatedQuests", "startQuest"})
     if not values or type(values[1]) ~= "string" then return entry end
+    local oldName=entry and entry.name
     entry = entry or {id = id}
     entry.name, entry.vendors, entry.npcDrops, entry.questRewards = values[1], values[2], values[3], values[4]
     entry.relatedQuests, entry.startQuest = values[5], values[6]
     entry.loaded = true
     local new=NS.items[id]==nil
     NS.items[id] = entry
-    if new and NS.InvalidateSearch then NS.InvalidateSearch() end
+    if (new or oldName~=entry.name) and NS.InvalidateSearch then NS.InvalidateSearch(NS.items,id) end
     return entry
 end
 
@@ -109,12 +110,13 @@ local function Quest(id)
     if not entity then return entry end
     local v = entity.GetAll(id, {"name", "startedBy", "finishedBy", "objectives", "sourceItemId", "requiredSourceItems"})
     if not v or type(v[1]) ~= "string" then return entry end
+    local oldName=entry and entry.name
     entry = entry or {id = id}
     entry.name, entry.startedBy, entry.finishedBy, entry.objectives, entry.sourceItemId, entry.requiredSourceItems = v[1], v[2], v[3], v[4], v[5], v[6]
     entry.loaded = true
     local new=NS.quests[id]==nil
     NS.quests[id] = entry
-    if new and NS.InvalidateSearch then NS.InvalidateSearch() end
+    if (new or oldName~=entry.name) and NS.InvalidateSearch then NS.InvalidateSearch(NS.quests,id) end
     return entry
 end
 
@@ -237,7 +239,7 @@ function NS.FindSources(query, kind, context)
         NS.SetWorkStage("Preparing " .. kind .. " search")
         local entries=kind == "item" and NS.items or NS.quests
         local keys=exactID and (entries[exactID] and {exactID} or {}) or NS.MatchKeys and NS.MatchKeys(kind,entries,query,
-            function(entry) return entry.name or "" end,function(entry,id)
+            function(entry) return kind=="item" and NS.ItemSearchText(entry) or entry.name or "" end,function(entry,id)
                 return kind=="item" and NS.ItemMatches(entry,query,words) or kind=="quest" and (string.lower(entry.name or ""):find(query,1,true)~=nil or tostring(id)==query)
             end) or NS.WorkKeys(entries)
         NS.SetWorkProgress(0,#keys,"Resolving " .. (kind=="item" and "item" or "quest") .. " sources")

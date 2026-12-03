@@ -57,6 +57,7 @@ function NS.Observe(unit, purpose)
     local name = NS.CleanName(UnitName(unit))
     if not id or not name then return end
     local old = NS.db.sightings[id]
+    local oldText = old and NS.NPCSearchText(old)
     local now = time()
     if old and now - old.seen < 15 and not purpose then return end
     local r = old or {id = id, purpose = "Purpose not recorded", source = "Personal sighting"}
@@ -85,14 +86,17 @@ function NS.Observe(unit, purpose)
     NS.RememberEvidence(r, report)
     r.zone = NS.MapName(r.mapID)
     NS.db.sightings[id] = r
-    if NS.InvalidateSearch then NS.InvalidateSearch() end
+    if NS.InvalidateSearch and oldText~=NS.NPCSearchText(r) then NS.InvalidateSearch(NS.db.sightings,id) end
     -- Bound SavedVariables growth without touching the external catalogue.
     local count, oldestID, oldestTime = 0, nil, math.huge
     for key, record in pairs(NS.db.sightings) do
         count = count + 1
         if record.seen < oldestTime then oldestID, oldestTime = key, record.seen end
     end
-    if count > 2000 then NS.db.sightings[oldestID] = nil end
+    if count > 2000 then
+        NS.db.sightings[oldestID] = nil
+        if NS.InvalidateSearch then NS.InvalidateSearch(NS.db.sightings,oldestID) end
+    end
     -- New sightings are included on the next explicit search.
 end
 
@@ -152,7 +156,14 @@ events:RegisterEvent("QUEST_DETAIL")
 events:RegisterEvent("QUEST_PROGRESS")
 events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 events:SetScript("OnEvent", function(_, event, arg)
-    if event=="GET_ITEM_INFO_RECEIVED" then if NS.InvalidateSearch then NS.InvalidateSearch() end; return end
+    if event=="GET_ITEM_INFO_RECEIVED" then
+        if NS.Readable(arg) and type(arg)=="number" and NS.items[arg] then
+            local item=NS.items[arg]
+            item.typeText,item.tooltipText,item.tooltipIndexed=nil,nil,nil
+            if NS.InvalidateSearch then NS.InvalidateSearch(NS.items,arg) end
+        end
+        return
+    end
     if event == "ADDON_LOADED" and arg == addonName then
         -- A manually copied old SavedVariables file can still define NPCSearchDB.
         -- Prefer current data; never edit any WoW configuration or binding files.

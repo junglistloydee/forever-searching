@@ -1,8 +1,16 @@
 # Forever Searching
 
-A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.16.1**.
+A WoW Forever addon with combined NPC, item and quest search, a collected-appearance wardrobe with custom profiles, vendor listings, location evidence, and native map/minimap navigation in a native Forever interface. Interface version **16001**, version **0.16.2**.
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
+
+## Search performance in 0.16.2
+
+Search indexes now update individual changed records instead of discarding every catalogue after a sighting or item-data event. Unrelated item events are ignored. NPC and quest queries use the least common three-character fragment to narrow candidates; item searches index available names, types and cached descriptions while preserving meaningful-word matching and exact ID lookup.
+
+The first text search builds an in-memory index cooperatively, so it can take longer and use more memory than later searches. Item descriptions are limited to data available in the client cache; no complete tooltip database is downloaded. Closing the window cancels search work, and unfinished indexes are safely rebuilt on the next explicit search. These indexes are session-only and are not written to game settings or keybindings.
+
+Idle windows skip progress updates. During searches, unchanged progress labels and measured bar widths are not redrawn. Manual Search/Enter behavior is unchanged.
 
 ## Manual search in 0.16.1
 

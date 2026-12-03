@@ -671,6 +671,7 @@ C_TooltipInfo = {GetItemByID = function(id)
     return {lines = {{leftText = id == 1001 and "|cffffffffUse: Restores 400 health over 20 sec.|r" or "Restores mana over time."},
         {leftText = {secret = true}}}}
 end}
+eventFrame.handler(nil,"GET_ITEM_INFO_RECEIVED",1001)
 itemData[1001].relatedQuests, itemData[1001].startQuest = {2001}, 2002
 NS.items[1001].loaded = false
 local described = NS.FindSources("food that restores health", "item")
@@ -684,6 +685,7 @@ end
 check(seller and relatedQuest and startedQuest, "Description matches include vendors, related quests and item-started quests")
 check(tooltipReads[1002] == nil and #NS.FindSources("restores mana", "item") == 0, "Do not claim description coverage for uncached items")
 cachedItems[1002] = true
+eventFrame.handler(nil,"GET_ITEM_INFO_RECEIVED",1002)
 local newlyCached = NS.FindSources("restores mana", "item")
 check(#newlyCached == 1 and newlyCached[1].itemID == 1002, "Pick up descriptions when the game later caches an item")
 local readCount = tooltipReads[1001]
@@ -1134,6 +1136,7 @@ assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "usability
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "planner.lua"))))(NS,check,drain,function(value) combat=value end)
 check(bindingWrites == 0, "All search, reset, combat, Escape and command paths leave binding profiles untouched")
 assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "investigation.lua"))))(NS,check,drain,function(value) combat=value end)
+assert(loadfile(((arg and arg[0] or "tests/run.lua"):gsub("run.lua$", "index-performance.lua"))))(NS,check,drain,function(event,id) eventFrame.handler(nil,event,id) end)
 check(bindingWrites == 0,"Investigation and entrance guidance leave keybindings untouched")
 check(gameSettingsWrites == 0, "All lifecycle, search, reset, settings and malformed-data paths leave global WoW settings untouched")
 print(string.format("PASS: %d checks", tests))

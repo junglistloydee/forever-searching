@@ -4,7 +4,7 @@ A free addon for WoW Forever that brings NPC, item and quest search, vendor disc
 
 **Author:** [junglistloydee](https://github.com/junglistloydee)
 
-**Status:** Public beta · **Version:** 0.16.1 · **Interface:** 16001
+**Status:** Public beta · **Version:** 0.16.2 · **Interface:** 16001
 
 ## Features
 

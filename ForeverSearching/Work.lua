@@ -36,9 +36,17 @@ function NS.CancelSearchWork()
     end
 end
 
+local searchJobs={{"catalogue", "Loading NPCs"}, {"itemIndex", "Loading items"},
+    {"questIndex", "Loading quests"}, {"search", "Finding closest sources"}}
+function NS.HasSearchWork()
+    for _,entry in ipairs(searchJobs) do
+        local job=jobs[entry[1]]
+        if job and not job.paused then return true end
+    end
+    return false
+end
 function NS.SearchActivity()
-    for _, entry in ipairs({{"catalogue", "Loading NPCs"}, {"itemIndex", "Loading items"},
-        {"questIndex", "Loading quests"}, {"search", "Finding closest sources"}}) do
+    for _, entry in ipairs(searchJobs) do
         local job = jobs[entry[1]]
         if job and not job.paused then return job.stage or entry[2], job.checked, job.total, entry[1] end
     end
